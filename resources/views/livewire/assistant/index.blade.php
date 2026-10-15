@@ -9,7 +9,7 @@
 
     <!-- ============ STEP: CHAT ============ -->
     <template x-if="step === 'chat'">
-        <div class="bg-white border border-border rounded-xl overflow-hidden">
+        <div class="bg-surface border border-border rounded-xl overflow-hidden">
             <div class="px-5 py-4 border-b border-border flex items-center gap-3">
                 <div class="w-10 h-10 rounded-xl bg-primary flex items-center justify-center shrink-0">
                     <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 3v4M3 5h4M6 17v4m-2-2h4m5-16l2.286 6.857L21 12l-5.714 2.143L13 21l-2.286-6.857L5 12l5.714-2.143L13 3z" /></svg>
@@ -30,7 +30,7 @@
                         <p class="text-sm text-text-secondary mt-1 mb-4">Try one of these to see the demo flow:</p>
                         <div class="flex flex-col sm:flex-row flex-wrap justify-center gap-2">
                             <template x-for="s in suggestions" :key="s">
-                                <button type="button" @click="sendSuggestion(s)" class="px-3 py-2 bg-white border border-border rounded-lg text-sm text-text-primary hover:border-primary hover:text-primary transition-colors" x-text="s"></button>
+                                <button type="button" @click="sendSuggestion(s)" class="px-3 py-2 bg-surface border border-border rounded-lg text-sm text-text-primary hover:border-primary hover:text-primary transition-colors" x-text="s"></button>
                             </template>
                         </div>
                     </div>
@@ -45,7 +45,7 @@
                                     <template x-if="m.files && m.files.length">
                                         <div class="flex flex-wrap gap-1.5 mt-2">
                                             <template x-for="f in m.files" :key="f">
-                                                <span class="inline-flex items-center gap-1 px-2 py-1 bg-white border border-border rounded-md text-xs text-text-secondary">
+                                                <span class="inline-flex items-center gap-1 px-2 py-1 bg-surface border border-border rounded-md text-xs text-text-secondary">
                                                     <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.172 7l-6.586 6.586a2 2 0 102.828 2.828l6.414-6.586a4 4 0 00-5.656-5.656l-6.415 6.585a6 6 0 108.486 8.486L20 7.5" /></svg>
                                                     <span x-text="f"></span>
                                                 </span>
@@ -57,7 +57,7 @@
                         </template>
                         <template x-if="m.role === 'assistant'">
                             <div class="flex justify-start">
-                                <div class="max-w-[85%] sm:max-w-[70%] bg-white border border-border rounded-2xl rounded-bl-md px-4 py-3 shadow-sm">
+                                <div class="max-w-[85%] sm:max-w-[70%] bg-surface border border-border rounded-2xl rounded-bl-md px-4 py-3 shadow-sm">
                                     <p class="text-sm text-text-primary whitespace-pre-line" x-text="m.text"></p>
                                     <template x-if="m.summary && m.summary.length">
                                         <ul class="mt-2 space-y-1 text-sm text-text-secondary">
@@ -77,7 +77,7 @@
 
                 <template x-if="processing">
                     <div class="flex justify-start">
-                        <div class="bg-white border border-border rounded-2xl rounded-bl-md px-4 py-3 shadow-sm flex items-center gap-3">
+                        <div class="bg-surface border border-border rounded-2xl rounded-bl-md px-4 py-3 shadow-sm flex items-center gap-3">
                             <span class="flex gap-1">
                                 <span class="w-2 h-2 rounded-full bg-primary animate-bounce" style="animation-delay: 0ms;"></span>
                                 <span class="w-2 h-2 rounded-full bg-primary animate-bounce" style="animation-delay: 150ms;"></span>
@@ -93,7 +93,7 @@
                 <template x-if="pendingFiles.length">
                     <div class="flex flex-wrap gap-1.5 mb-2">
                         <template x-for="(f, i) in pendingFiles" :key="f">
-                            <span class="inline-flex items-center gap-1.5 pl-2 pr-1 py-1 bg-white border border-border rounded-lg text-xs text-text-primary">
+                            <span class="inline-flex items-center gap-1.5 pl-2 pr-1 py-1 bg-surface border border-border rounded-lg text-xs text-text-primary">
                                 <span class="max-w-[140px] truncate" x-text="f"></span>
                                 <button type="button" @click="pendingFiles.splice(i, 1)" class="p-0.5 rounded hover:bg-danger-bg text-text-muted hover:text-danger" :aria-label="'Remove ' + f">
                                     <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" /></svg>
@@ -103,11 +103,11 @@
                     </div>
                 </template>
                 <div class="flex items-center gap-2">
-                    <button type="button" @click="$refs.fileInput.click()" class="p-2.5 rounded-lg border border-border bg-white text-text-secondary hover:text-primary hover:border-primary transition-colors shrink-0" aria-label="Attach bills or records" title="Attach bills or records">
+                    <button type="button" @click="$refs.fileInput.click()" class="p-2.5 rounded-lg border border-border bg-surface text-text-secondary hover:text-primary hover:border-primary transition-colors shrink-0" aria-label="Attach bills or records" title="Attach bills or records">
                         <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4" /></svg>
                     </button>
                     <input type="file" x-ref="fileInput" class="hidden" accept="image/*,.pdf" multiple @change="addFiles($event)">
-                    <input type="text" x-model="draft" @keydown.enter="send()" placeholder="Describe what to record..." class="flex-1 min-w-0 px-3 py-2.5 bg-white border border-border rounded-lg text-sm text-text-primary placeholder-text-muted focus:outline-none focus:ring-2 focus:ring-primary">
+                    <input type="text" x-model="draft" @keydown.enter="send()" placeholder="Describe what to record..." class="flex-1 min-w-0 px-3 py-2.5 bg-surface border border-border rounded-lg text-sm text-text-primary placeholder-text-muted focus:outline-none focus:ring-2 focus:ring-primary">
                     <button type="button" @click="send()" :disabled="!draft.trim() && !pendingFiles.length" class="btn-primary px-4 py-2.5 shrink-0 disabled:opacity-40" aria-label="Send message">
                         <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8" /></svg>
                     </button>
@@ -125,12 +125,12 @@
                 <p class="text-sm text-text-primary"><span class="font-semibold">Sample extracted data from bill-inv1042.jpg</span> — please review every value before confirming. Nothing has been saved.</p>
             </div>
 
-            <div class="bg-white border border-border rounded-xl p-5">
+            <div class="bg-surface border border-border rounded-xl p-5">
                 <h3 class="text-base font-semibold text-text-primary mb-4">Supplier</h3>
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div>
                         <label class="block text-sm font-medium text-text-primary mb-1">Supplier <span class="text-danger">*</span></label>
-                        <select x-model="supplier" class="w-full px-3 py-2 bg-white border border-border rounded-lg text-text-primary focus:outline-none focus:ring-2 focus:ring-primary">
+                        <select x-model="supplier" class="w-full px-3 py-2 bg-surface border border-border rounded-lg text-text-primary focus:outline-none focus:ring-2 focus:ring-primary">
                             <option>ABC Distributors</option>
                             <option>Sharma Wholesale</option>
                             <option>Everest Trading</option>
@@ -138,13 +138,13 @@
                     </div>
                     <div>
                         <label class="block text-sm font-medium text-text-primary mb-1">Purchase Date</label>
-                        <input type="date" x-model="docDate" class="w-full px-3 py-2 bg-white border border-border rounded-lg text-text-primary focus:outline-none focus:ring-2 focus:ring-primary">
+                        <input type="date" x-model="docDate" class="w-full px-3 py-2 bg-surface border border-border rounded-lg text-text-primary focus:outline-none focus:ring-2 focus:ring-primary">
                     </div>
                 </div>
                 <p class="text-xs text-text-muted mt-3">Source bill: <span class="font-medium text-text-secondary">INV-1042</span> (shown for reference only — bill numbers are not stored by purchases).</p>
             </div>
 
-            <div class="bg-white border border-border rounded-xl p-5">
+            <div class="bg-surface border border-border rounded-xl p-5">
                 <h3 class="text-base font-semibold text-text-primary mb-1">Purchase Items</h3>
                 <p class="text-sm text-text-secondary mb-4">Prices are prefilled from the bill — you may change them for this draft.</p>
                 <template x-if="unknownCount > 0">
@@ -189,7 +189,7 @@
                 </div>
             </div>
 
-            <div class="bg-white border border-border rounded-xl p-5">
+            <div class="bg-surface border border-border rounded-xl p-5">
                 <h3 class="text-base font-semibold text-text-primary mb-4">Draft Summary</h3>
                 <div class="flex flex-col xl:flex-row gap-4">
                     <div class="flex-1 grid grid-cols-2 lg:grid-cols-4 gap-3">
@@ -221,7 +221,7 @@
 
     <!-- ============ STEP: SUCCESS ============ -->
     <template x-if="step === 'success'">
-        <div class="bg-white border border-border rounded-xl p-6 sm:p-8 text-center max-w-xl mx-auto">
+        <div class="bg-surface border border-border rounded-xl p-6 sm:p-8 text-center max-w-xl mx-auto">
             <div class="w-14 h-14 mx-auto rounded-full bg-success-bg flex items-center justify-center">
                 <svg class="w-7 h-7 text-success" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7" /></svg>
             </div>
@@ -337,3 +337,4 @@ function assistantDemo() {
     };
 }
 </script>
+

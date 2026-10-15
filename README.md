@@ -1,16 +1,20 @@
 # Khata-cha — Payment Management System
 
-A lightweight web-based shop management app for small kirana shops in Nepal:
+A web-based shop management app for small kirana shops in Nepal:
 products & stock, sales, purchases, customer dues, supplier dues, payments,
-expenses, simple reports, and in-app notifications. No accounting knowledge
-required. See `PRD.md` for the full product spec.
+returns with refunds, expenses, simple reports, logs, and in-app
+notifications. No accounting knowledge required. See `PRD.md` for the full
+product spec.
 
 **Stack:** Laravel 13 · Livewire 4 · Alpine.js (via Livewire) · Tailwind CSS 4 ·
-Vite · SQLite by default (PostgreSQL-ready, see `DATABASE.md`).
+Vite · PostgreSQL · PHPUnit.
 
-> Current state: demo UI with in-code demo data. No login required — all
-> routes are open. Backend persistence (models/migrations for shop data)
-> is still to come.
+> Current state: fully database-driven. Registration creates a user, a shop,
+> and seeded master data (units, payment methods, expense categories). All
+> business routes require login. Money uses exact decimal arithmetic, stock
+> mutations run inside locked database transactions, and completed
+> transactions are immutable (adjustments happen through payments, returns,
+> and refunds — never edits).
 
 ---
 
@@ -18,12 +22,12 @@ Vite · SQLite by default (PostgreSQL-ready, see `DATABASE.md`).
 
 | Tool | Version | Check with |
 |---|---|---|
-| PHP (+ `sqlite3` extension for the default DB) | ^8.3 | `php -v` |
+| PHP (+ `pdo_pgsql`, `bcmath` extensions) | ^8.3 | `php -v` |
 | Composer | 2.x | `composer -V` |
 | Node.js | 20 LTS or newer | `node --version` |
+| PostgreSQL | 16+ (18 used in dev) | `psql --version` |
 
-- **PostgreSQL** (optional): only if you switch `DB_CONNECTION` to `pgsql`.
-- Ports **8000** (app) and **5173** (Vite dev server) should be free.
+Ports **8000** (app) and **5173** (Vite dev server) should be free.
 
 ## 2. Fresh install (new device)
 
@@ -38,18 +42,22 @@ copy .env.example .env          # Windows
 # cp .env.example .env          # macOS / Linux
 php artisan key:generate
 
-# 3. Database (SQLite needs no server)
+# 3. Database (PostgreSQL must exist — see .env.example for defaults)
 php artisan migrate
 
-# 4. JS dependencies + production assets
+# 4. Public storage link (product/customer photos, avatars)
+php artisan storage:link
+
+# 5. JS dependencies + production assets
 npm install
 npm run build
 
-# 5. Serve
+# 6. Serve
 php artisan serve
 ```
 
-Open **http://127.0.0.1:8000/dashboard** ( `/` redirects there).
+Open **http://127.0.0.1:8000/dashboard** ( `/` redirects there, `/login`
+if you are logged out).
 
 Shortcut — steps 1–4 in one command:
 
@@ -58,7 +66,7 @@ composer setup
 php artisan serve
 ```
 
-### Daily development (instead of steps 4–5)
+### Daily development (instead of steps 5–6)
 
 ```bash
 npm run dev          # terminal 1 — Vite with hot reload
@@ -66,7 +74,8 @@ php artisan serve    # terminal 2 — Laravel
 ```
 
 With `npm run dev` running, CSS/JS updates appear on save (hard-refresh
-once with Ctrl+Shift+R if styles look stale).
+once with Ctrl+Shift+R if styles look stale). Any new Tailwind class needs
+a production `npm run build` before it appears in `public/build`.
 
 ## 3. Windows notes (PowerShell)
 
@@ -86,8 +95,8 @@ PowerShell has no `&&` / `head` — run commands one at a time.
 | File | What to set |
 |---|---|
 | `.env` | `APP_NAME=Khata-cha`, `APP_URL=http://localhost:8000` |
-| `.env` DB (default) | `DB_CONNECTION=sqlite` — no server needed |
-| `.env` DB (optional) | `DB_CONNECTION=pgsql` + `DB_HOST/PORT/DATABASE/USERNAME/PASSWORD` |
+| `.env` DB | `DB_CONNECTION=pgsql` + `DB_HOST/PORT/DATABASE/USERNAME/PASSWORD` (see `.env.example`) |
+| `.env` timezone | `APP_TIMEZONE=Asia/Kathmandu` |
 | `public/images/logo.png` | Sidebar logo (square PNG, 128px+; 256px ideal) |
 
 Default currency/timezone are `NPR` / `Asia/Kathmandu` (see `PRD.md` §7).
@@ -101,7 +110,9 @@ Default currency/timezone are `NPR` / `Asia/Kathmandu` (see `PRD.md` §7).
 | `Unresolved import './bootstrap'` | Already fixed — don't re-add that import to `resources/js/app.js` |
 | Port 8000 busy | `php artisan serve --port=8001` (and match `APP_URL`) |
 | Route/view errors after pulling changes | `php artisan view:clear` and `php artisan route:clear` |
-| Sidebar/header buttons dead | Hard-refresh; interactivity is Livewire-driven (`@livewireScripts`) |
+| Sidebar/header buttons dead | Hard-refresh; interactivity is Livewire-driven (`@livewireScriptConfig` + Alpine bundle). If the browser console shows Alpine `x-for` errors, a Livewire morph likely touched an Alpine-template region — keep dynamic lists server-rendered (`@foreach`) |
+| New Tailwind class has no effect | Rebuild: `cmd /c npm run build` (production CSS only includes classes seen at build time) |
+| Uploaded photos 404 | `php artisan storage:link` (the `public/storage` symlink must exist) |
 | `php` / `composer` not found | Install PHP 8.3 + Composer, restart the terminal |
 
 ## 6. Useful commands
@@ -109,18 +120,24 @@ Default currency/timezone are `NPR` / `Asia/Kathmandu` (see `PRD.md` §7).
 ```bash
 php artisan route:list              # all routes
 php artisan view:clear              # clear compiled Blade views
-php artisan test                    # test suite
+php artisan test                    # full test suite (SQLite in-memory)
+php artisan notifications:sync      # regenerate alerts for all shops
 cmd /c npm run build                # rebuild production CSS/JS (Windows)
 ```
 
 ## 7. Docs (read in this order)
 
 1. `PRD.md` — what the product is (source of truth)
-2. `BUSINESS-RULES.md` — exact business behavior
-3. `DATABASE.md` / `DEVELOPMENT-PLAN.md` — schema (note: `DATABASE.md` doubles as the dev plan in this repo)
+2. `BUSINESS-RULES.md` — exact business behavior (authoritative for logic)
+3. `DATABASE.md` — schema (includes product decisions amending the original spec)
 4. `UI-SCREENS.md` + `Ui prompt.md` — screens and design system
 5. `ARCHITECTURE.md` — Laravel/Livewire structure
 6. `AGENTS.md` / `Agents1.md` — contributor guardrails
+
+Product decisions that override the original text are stamped inline with
+dates (e.g. returns in MVP 2026-10-07, customer/supplier photos 2026-10-13,
+gross/net reporting 2026-10-13). When docs and code disagree, the dated
+decision wins — then update the doc.
 
 ## License
 

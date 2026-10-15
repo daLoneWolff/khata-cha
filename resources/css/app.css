@@ -2,6 +2,13 @@
 @import "tailwindcss";
 
 @theme {
+  --animate-sweep: sweep 1.6s ease-in-out infinite;
+
+  @keyframes sweep {
+    0% { transform: translateX(-100%); }
+    100% { transform: translateX(300%); }
+  }
+
   --font-sans: "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
 
   --color-primary: #006FFE;
@@ -24,6 +31,22 @@
   --color-text-secondary: #64748B;
   --color-text-muted: #94A3B8;
   --color-bg: #F8FAFC;
+}
+
+.dark {
+  --color-primary-light: #27272A;
+  --color-primary-vlight: #1C1C1F;
+  --color-success-bg: #143A26;
+  --color-warning-bg: #451A03;
+  --color-danger-bg: #450A0A;
+  --color-info-bg: #082F49;
+  --color-surface: #18181B;
+  --color-surface-2: #27272A;
+  --color-border: #3F3F46;
+  --color-text-primary: #F4F4F5;
+  --color-text-secondary: #A1A1AA;
+  --color-text-muted: #71717A;
+  --color-bg: #09090B;
 }
 
 @layer base {
@@ -62,7 +85,8 @@
   [x-cloak] { display: none !important; }
   div:has(> table.w-full) { overflow-x: auto; }
   table.w-full:has(thead th:nth-child(6)) { min-width: 640px; }
-  tbody tr:nth-last-child(-n+2) details > div.absolute { top: auto; bottom: 100%; margin-top: 0; margin-bottom: 0.25rem; }
+  tbody tr:nth-child(n+3):nth-last-child(-n+2) details > div.absolute { top: auto; bottom: 100%; margin-top: 0; margin-bottom: 0.25rem; }
+  div.table-card { min-height: 55vh; display: flex; flex-direction: column; }
   .scrollbar-thin { scrollbar-width: thin; scrollbar-color: var(--color-border) transparent; }
   .scrollbar-thin::-webkit-scrollbar { width: 6px; height: 6px; }
   .scrollbar-thin::-webkit-scrollbar-track { background: transparent; }

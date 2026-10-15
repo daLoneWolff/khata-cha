@@ -1,4 +1,4 @@
-<div class="space-y-6" x-data="salesReturnForm()">
+<div class="space-y-6">
     <div class="flex flex-wrap items-center justify-between gap-3">
         <div>
             <h1 class="text-2xl font-bold text-text-primary">New Sales Return</h1>
@@ -7,41 +7,41 @@
         <a href="{{ route('sales.returns.index') }}" class="btn-secondary">Back to Returns</a>
     </div>
 
-    <div class="bg-white border border-border rounded-xl p-5">
+    @if ($errors->any())
+        <div class="bg-danger-bg/60 border border-danger/30 rounded-xl p-4">
+            <p class="text-sm font-semibold text-danger mb-1">Return cannot be saved.</p>
+            <ul class="list-disc list-inside text-sm text-danger">
+                @foreach ($errors->all() as $error)
+                    <li>{{ $error }}</li>
+                @endforeach
+            </ul>
+        </div>
+    @endif
+
+    <div class="bg-surface border border-border rounded-xl p-5">
         <h3 class="text-base font-semibold text-text-primary mb-4">Original Sale</h3>
         <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
             <div>
-                <label class="block text-sm font-medium text-text-primary mb-1">Sale</label>
-                <select x-model="selectedSale" @change="loadSale()" class="w-full px-3 py-2 bg-white border border-border rounded-lg text-text-primary focus:outline-none focus:ring-2 focus:ring-primary">
-                    <option value="SALE-003">SALE-003 · Ramesh Thapa · NPR 12,000.00</option>
-                    <option value="SALE-002">SALE-002 · Sita Devi · NPR 8,500.00</option>
-                    <option value="SALE-004">SALE-004 · Anita Gurung · NPR 3,200.00</option>
-                    <option value="SALE-005">SALE-005 · Walk-in Customer · NPR 4,500.00</option>
+                <label class="block text-sm font-medium text-text-primary mb-1">Sale <span class="text-danger">*</span></label>
+                <select wire:model.live="sale_id" class="w-full px-3 py-2 bg-surface border border-border rounded-lg text-text-primary focus:outline-none focus:ring-2 focus:ring-primary">
+                    <option value="">Select sale...</option>
+                    @foreach ($sales as $sale)
+                        <option value="{{ $sale->id }}">{{ $sale->reference }} · {{ $sale->customer?->name ?? 'Walk-in' }} · NPR {{ number_format($sale->total, 2) }}</option>
+                    @endforeach
                 </select>
-            </div>
-            <div>
-                <label class="block text-sm font-medium text-text-primary mb-1">Customer</label>
-                <select x-model="customer" class="w-full px-3 py-2 bg-white border border-border rounded-lg text-text-primary focus:outline-none focus:ring-2 focus:ring-primary">
-                    <option>Walk-in Customer</option>
-                    <option>Ramesh Thapa</option>
-                    <option>Sita Devi</option>
-                    <option>Hari Bahadur</option>
-                    <option>Anita Gurung</option>
-                </select>
-                <p class="text-xs text-text-muted mt-1">Defaults to the selected sale's customer.</p>
             </div>
             <div>
                 <label class="block text-sm font-medium text-text-primary mb-1">Return Date</label>
-                <input type="date" value="2026-10-06" class="w-full px-3 py-2 bg-white border border-border rounded-lg text-text-primary focus:outline-none focus:ring-2 focus:ring-primary">
+                <input type="date" wire:model="return_date" class="w-full px-3 py-2 bg-surface border border-border rounded-lg text-text-primary focus:outline-none focus:ring-2 focus:ring-primary">
             </div>
-            <div>
-                <label class="block text-sm font-medium text-text-primary mb-1">Reason</label>
-                <input type="text" placeholder="e.g. Damaged bottle" class="w-full px-3 py-2 bg-white border border-border rounded-lg text-text-primary placeholder-text-muted focus:outline-none focus:ring-2 focus:ring-primary">
+            <div class="sm:col-span-2">
+                <label class="block text-sm font-medium text-text-primary mb-1">Note <span class="text-text-muted font-normal">(optional)</span></label>
+                <input type="text" wire:model="note" placeholder="e.g. Damaged bottle" class="w-full px-3 py-2 bg-surface border border-border rounded-lg text-text-primary placeholder-text-muted focus:outline-none focus:ring-2 focus:ring-primary">
             </div>
         </div>
     </div>
 
-    <div class="bg-white border border-border rounded-xl p-5">
+    <div class="bg-surface border border-border rounded-xl p-5">
         <h3 class="text-base font-semibold text-text-primary mb-1">Returned Items</h3>
         <p class="text-sm text-text-secondary mb-4">Tick the items the customer is returning. Prices come from the original sale and cannot be changed.</p>
         <div class="overflow-x-auto">
@@ -59,95 +59,52 @@
                     </tr>
                 </thead>
                 <tbody class="divide-y divide-border">
-                    <template x-for="(item, i) in items" :key="item.code">
-                        <tr :class="{ 'bg-surface-2/50': !item.checked }">
-                            <td class="px-4 py-3"><input type="checkbox" x-model="item.checked" class="w-4 h-4 rounded border-border text-primary focus:ring-primary"></td>
-                            <td class="px-4 py-3 text-sm text-text-secondary whitespace-nowrap" x-text="item.code"></td>
-                            <td class="px-4 py-3 text-sm text-text-primary" x-text="item.name"></td>
-                            <td class="px-4 py-3 text-sm text-text-secondary whitespace-nowrap" x-text="item.sold + ' ' + item.unit"></td>
+                    @forelse ($items as $i => $item)
+                        <tr class="{{ $item['checked'] ? '' : 'bg-surface-2/50' }}">
+                            <td class="px-4 py-3"><input type="checkbox" wire:model.live="items.{{ $i }}.checked" class="w-4 h-4 rounded border-border text-primary focus:ring-primary"></td>
+                            <td class="px-4 py-3 text-sm text-text-secondary whitespace-nowrap">{{ $item['code'] }}</td>
+                            <td class="px-4 py-3 text-sm text-text-primary">{{ $item['name'] }}</td>
+                            <td class="px-4 py-3 text-sm text-text-secondary whitespace-nowrap">{{ $item['sold'] }}</td>
                             <td class="px-4 py-3">
-                                <input type="number" x-model.number="item.qty" :disabled="!item.checked" min="1" :max="item.sold" class="w-24 px-2 py-1 border border-border rounded-lg text-sm disabled:opacity-40">
+                                <input type="number" wire:model.live="items.{{ $i }}.qty" @disabled(! $item['checked']) min="0.0001" step="any" class="w-24 px-2 py-1 border border-border rounded-lg text-sm disabled:opacity-40">
                             </td>
-                            <td class="px-4 py-3 text-sm text-text-secondary" x-text="item.unit"></td>
-                            <td class="px-4 py-3 text-sm text-text-secondary whitespace-nowrap" x-text="fmt(item.price)"></td>
-                            <td class="px-4 py-3 text-sm text-text-primary font-medium whitespace-nowrap" x-text="fmt(item.checked ? item.qty * item.price : 0)"></td>
+                            <td class="px-4 py-3 text-sm text-text-secondary">{{ $item['unit'] }}</td>
+                            <td class="px-4 py-3 text-sm text-text-secondary whitespace-nowrap">NPR {{ number_format($item['price'], 2) }}</td>
+                            <td class="px-4 py-3 text-sm text-text-primary font-medium whitespace-nowrap">NPR {{ number_format($item['checked'] && is_numeric($item['qty']) ? $item['qty'] * $item['price'] : 0, 2) }}</td>
                         </tr>
-                    </template>
+                    @empty
+                        <tr><td colspan="8" class="px-4 py-6 text-center text-sm text-text-muted">{{ $sale_id !== '' ? 'Everything from this sale was already returned.' : 'Select a sale above to list its items.' }}</td></tr>
+                    @endforelse
                 </tbody>
             </table>
         </div>
     </div>
 
-    <div class="bg-white border border-border rounded-xl p-5">
-        <h3 class="text-base font-semibold text-text-primary mb-4">Return Summary</h3>
-        <div class="flex flex-col xl:flex-row gap-4">
-            <div class="flex-1 grid grid-cols-2 lg:grid-cols-4 gap-3">
-                <div class="rounded-lg bg-surface-2/70 px-4 py-3">
-                    <p class="text-xs text-text-muted">Original sale total</p>
-                    <p class="text-base font-semibold text-text-primary tabular-nums mt-0.5" x-text="fmt(saleTotal)"></p>
-                </div>
-                <div class="rounded-lg bg-surface-2/70 px-4 py-3">
-                    <p class="text-xs text-text-muted">Already returned</p>
-                    <p class="text-base font-semibold text-text-primary tabular-nums mt-0.5">NPR 0.00</p>
-                </div>
-                <div class="rounded-lg bg-surface-2/70 px-4 py-3">
-                    <p class="text-xs text-text-muted">This return</p>
-                    <p class="text-base font-semibold text-text-primary tabular-nums mt-0.5" x-text="fmt(returnTotal)"></p>
-                </div>
-                <div class="rounded-lg bg-success-bg/60 px-4 py-3">
-                    <p class="text-xs text-text-muted">Stock impact</p>
-                    <p class="text-base font-semibold text-success tabular-nums mt-0.5" x-text="stockImpact"></p>
-                </div>
+    @if ($this->refundPreview() > 0)
+        <div class="bg-warning-bg/60 border border-warning/30 rounded-xl px-4 py-3">
+            <p class="text-sm text-text-primary">This return exceeds what is still owed. <span class="font-semibold">NPR {{ number_format($this->refundPreview(), 2) }}</span> will be handed back to the customer.</p>
+            <div class="mt-2 max-w-xs">
+                <label class="block text-sm font-medium text-text-primary mb-1">Refund Method</label>
+                <select wire:model="refund_method_id" class="w-full px-3 py-2 bg-surface border border-border rounded-lg text-sm">
+                    @foreach ($methods as $method)
+                        <option value="{{ $method->id }}">{{ $method->name }}</option>
+                    @endforeach
+                </select>
             </div>
-            <div class="flex flex-col sm:flex-row xl:flex-col gap-2 xl:w-52 shrink-0 xl:justify-center">
-                <a href="{{ route('sales.returns.index') }}" class="btn-primary w-full">Save Return</a>
-                <a href="{{ route('sales.returns.index') }}" class="btn-secondary w-full">Cancel</a>
+        </div>
+    @endif
+
+    <div class="bg-surface border border-border rounded-xl p-5">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div>
+                <p class="text-xs text-text-muted">Return Total</p>
+                <p class="text-xl font-bold text-text-primary tabular-nums">NPR {{ number_format($this->total(), 2) }}</p>
+            </div>
+            <div class="flex flex-col sm:flex-row gap-2 sm:justify-end">
+                <a href="{{ route('sales.returns.index') }}" class="btn-secondary sm:w-auto w-full text-center">Cancel</a>
+                <button type="button" wire:click="save" class="btn-primary sm:w-auto w-full">Save Return</button>
             </div>
         </div>
     </div>
 </div>
 
-<script>
-function salesReturnForm() {
-    const sales = {
-        'SALE-003': { customer: 'Ramesh Thapa', total: 12000, items: [
-            { code: 'OIL-001', name: 'Sunflower Oil 1L', sold: 20, unit: 'BOTTLE', price: 220, checked: true, qty: 2 },
-            { code: 'WAT-001', name: 'Mineral Water 1L', sold: 50, unit: 'BOTTLE', price: 25, checked: false, qty: 1 },
-            { code: 'SOAP-001', name: 'Dettol Soap 75g', sold: 30, unit: 'PCS', price: 45, checked: false, qty: 1 },
-            { code: 'RIC-001', name: 'Basmati Rice 25kg', sold: 1, unit: 'BAG', price: 3200, checked: false, qty: 1 },
-        ]},
-        'SALE-002': { customer: 'Sita Devi', total: 8500, items: [
-            { code: 'BIS-001', name: 'Britannia Biscuits', sold: 20, unit: 'PACK', price: 120, checked: true, qty: 4 },
-            { code: 'TEA-001', name: 'Red Label Tea 250g', sold: 10, unit: 'PACK', price: 450, checked: false, qty: 1 },
-            { code: 'SHAM-001', name: 'Dove Shampoo 180ml', sold: 5, unit: 'BOTTLE', price: 320, checked: false, qty: 1 },
-        ]},
-        'SALE-004': { customer: 'Anita Gurung', total: 3200, items: [
-            { code: 'NOD-001', name: 'Wai Wai Noodles', sold: 8, unit: 'PCS', price: 200, checked: true, qty: 2 },
-            { code: 'MIL-001', name: 'Milk 500ml', sold: 10, unit: 'PACK', price: 65, checked: false, qty: 1 },
-            { code: 'SUG-001', name: 'Sugar 1kg', sold: 2, unit: 'KG', price: 140, checked: false, qty: 1 },
-        ]},
-        'SALE-005': { customer: 'Walk-in Customer', total: 4500, items: [
-            { code: 'TEA-001', name: 'Red Label Tea 250g', sold: 5, unit: 'PACK', price: 450, checked: true, qty: 1 },
-            { code: 'SHAM-001', name: 'Dove Shampoo 180ml', sold: 7, unit: 'BOTTLE', price: 320, checked: false, qty: 1 },
-        ]},
-    };
-    return {
-        sales,
-        selectedSale: 'SALE-003',
-        customer: 'Ramesh Thapa',
-        items: JSON.parse(JSON.stringify(sales['SALE-003'].items)),
-        get saleTotal() { return this.sales[this.selectedSale].total; },
-        get returnTotal() { return this.items.reduce((s, i) => s + (i.checked ? Math.min(i.qty || 0, i.sold) * i.price : 0), 0); },
-        get stockImpact() {
-            const parts = this.items.filter(i => i.checked && (i.qty || 0) > 0).map(i => '+' + Math.min(i.qty, i.sold) + ' ' + i.unit);
-            return parts.length ? parts.join(', ') : '—';
-        },
-        loadSale() {
-            const s = this.sales[this.selectedSale];
-            this.customer = s.customer;
-            this.items = JSON.parse(JSON.stringify(s.items));
-        },
-        fmt(n) { return 'NPR ' + Number(n || 0).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); },
-    };
-}
-</script>

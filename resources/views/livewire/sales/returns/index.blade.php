@@ -10,7 +10,7 @@
         </a>
     </div>
 
-    <div class="bg-white border border-border rounded-lg overflow-hidden">
+    <div class="bg-surface border border-border rounded-lg overflow-hidden table-card">
         <table class="w-full">
             <thead class="bg-surface-2">
                 <tr>
@@ -23,31 +23,25 @@
                 </tr>
             </thead>
             <tbody class="divide-y divide-border">
-                <tr class="hover:bg-surface-2 cursor-pointer" tabindex="0" onclick="window.location.href='{{ route('sales.returns.show', ['id' => 'SR-001']) }}'" onkeydown="if(event.key==='Enter'){window.location.href='{{ route('sales.returns.show', ['id' => 'SR-001']) }}'}">
-                    <td class="px-4 py-3 text-sm font-medium text-primary">SR-001</td>
-                    <td class="px-4 py-3 text-sm text-text-secondary">2026-10-05</td>
-                    <td class="px-4 py-3 text-sm text-primary">SALE-003</td>
-                    <td class="px-4 py-3 text-sm text-text-primary">Ramesh Thapa</td>
-                    <td class="px-4 py-3 text-sm text-text-secondary">Sunflower Oil 1L × 2 BOTTLE</td>
-                    <td class="px-4 py-3 text-sm text-text-primary font-medium">NPR 440.00</td>
-                </tr>
-                <tr class="hover:bg-surface-2 cursor-pointer" tabindex="0" onclick="window.location.href='{{ route('sales.returns.show', ['id' => 'SR-002']) }}'" onkeydown="if(event.key==='Enter'){window.location.href='{{ route('sales.returns.show', ['id' => 'SR-002']) }}'}">
-                    <td class="px-4 py-3 text-sm font-medium text-primary">SR-002</td>
-                    <td class="px-4 py-3 text-sm text-text-secondary">2026-10-04</td>
-                    <td class="px-4 py-3 text-sm text-primary">SALE-002</td>
-                    <td class="px-4 py-3 text-sm text-text-primary">Sita Devi</td>
-                    <td class="px-4 py-3 text-sm text-text-secondary">Britannia Biscuits × 4 PACK</td>
-                    <td class="px-4 py-3 text-sm text-text-primary font-medium">NPR 480.00</td>
-                </tr>
-                <tr class="hover:bg-surface-2 cursor-pointer" tabindex="0" onclick="window.location.href='{{ route('sales.returns.show', ['id' => 'SR-003']) }}'" onkeydown="if(event.key==='Enter'){window.location.href='{{ route('sales.returns.show', ['id' => 'SR-003']) }}'}">
-                    <td class="px-4 py-3 text-sm font-medium text-primary">SR-003</td>
-                    <td class="px-4 py-3 text-sm text-text-secondary">2026-10-03</td>
-                    <td class="px-4 py-3 text-sm text-primary">SALE-004</td>
-                    <td class="px-4 py-3 text-sm text-text-primary">Anita Gurung</td>
-                    <td class="px-4 py-3 text-sm text-text-secondary">Sugar 1kg × 2 KG</td>
-                    <td class="px-4 py-3 text-sm text-text-primary font-medium">NPR 280.00</td>
-                </tr>
+                @forelse ($returns as $return)
+                    <tr class="hover:bg-surface-2 cursor-pointer" tabindex="0" onclick="window.location.href='{{ route('sales.returns.show', ['id' => $return->id]) }}'" onkeydown="if(event.key==='Enter'){window.location.href='{{ route('sales.returns.show', ['id' => $return->id]) }}'}">
+                        <td class="px-4 py-3 text-sm font-medium text-primary">{{ $return->reference }}</td>
+                        <td class="px-4 py-3 text-sm text-text-secondary">{{ $return->return_date->format('Y-m-d') }}</td>
+                        <td class="px-4 py-3 text-sm text-primary">{{ $return->sale->reference }}</td>
+                        <td class="px-4 py-3 text-sm text-text-primary">{{ $return->sale->customer?->name ?? 'Walk-in' }}</td>
+                        <td class="px-4 py-3 text-sm text-text-secondary">{{ $return->lines->map(fn ($l) => $l->product_name_snapshot.' × '.\App\Support\Quantity::trim($l->quantity).' '.$l->unit_name_snapshot)->join(', ') }}</td>
+                        <td class="px-4 py-3 text-sm text-text-primary font-medium">NPR {{ number_format($return->total, 2) }}</td>
+                    </tr>
+                @empty
+                    <tr>
+                        <td colspan="6" class="px-4 py-10 text-center h-[40vh] align-middle">
+                            <p class="text-base font-semibold text-text-primary">No sales returns yet</p>
+                            <p class="text-sm text-text-secondary mt-1">Returned goods will appear here.</p>
+                        </td>
+                    </tr>
+                @endforelse
             </tbody>
         </table>
     </div>
 </div>
+

@@ -7,13 +7,33 @@
     <title>{{ config('app.name', 'Khata-cha') }}</title>
     @vite(['resources/css/app.css', 'resources/js/app.js'])
     @livewireStyles
+    <script>try { if (localStorage.getItem('khata-theme') === 'dark') document.documentElement.classList.add('dark'); } catch (e) {}</script>
+
     <script>
         document.addEventListener('keydown', (e) => {
             if ((e.metaKey || e.ctrlKey) && e.key === 'k') {
                 e.preventDefault();
-                Livewire.dispatch('open-global-search');
+                const input = document.getElementById('global-search-input');
+                if (input) input.focus();
             }
         });
+
+        function downloadTableCSV(tableId, filename) {
+            const table = document.getElementById(tableId);
+            if (!table) return;
+            const rows = Array.from(table.querySelectorAll('tr'));
+            const csv = rows.map((row) =>
+                Array.from(row.querySelectorAll('th, td'))
+                    .map((cell) => '"' + cell.innerText.replace(/"/g, '""') + '"')
+                    .join(',')
+            ).join('\n');
+            const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+            const link = document.createElement('a');
+            link.href = URL.createObjectURL(blob);
+            link.download = filename + '.csv';
+            link.click();
+            URL.revokeObjectURL(link.href);
+        }
     </script>
 </head>
 <body class="h-full flex flex-col">

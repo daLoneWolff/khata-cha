@@ -8,21 +8,21 @@
     </div>
 
     <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
-        <div class="bg-white border border-border rounded-xl p-5">
+        <div class="bg-surface border border-border rounded-xl p-5">
             <p class="text-sm font-medium text-text-secondary">Total Outstanding</p>
-            <p class="text-2xl font-bold text-text-primary mt-1">NPR 57,000.00</p>
+            <p class="text-2xl font-bold text-text-primary mt-1">NPR {{ number_format($totalOutstanding, 2) }}</p>
         </div>
-        <div class="bg-white border border-border rounded-xl p-5">
+        <div class="bg-surface border border-border rounded-xl p-5">
             <p class="text-sm font-medium text-text-secondary">Due</p>
-            <p class="text-2xl font-bold text-warning mt-1">NPR 45,000.00</p>
+            <p class="text-2xl font-bold text-warning mt-1">NPR {{ number_format($totalDue, 2) }}</p>
         </div>
-        <div class="bg-white border border-border rounded-xl p-5">
+        <div class="bg-surface border border-border rounded-xl p-5">
             <p class="text-sm font-medium text-text-secondary">Overdue</p>
-            <p class="text-2xl font-bold text-danger mt-1">NPR 12,000.00</p>
+            <p class="text-2xl font-bold text-danger mt-1">NPR {{ number_format($totalOverdue, 2) }}</p>
         </div>
     </div>
 
-    <div class="bg-white border border-border rounded-xl overflow-hidden">
+    <div class="bg-surface border border-border rounded-xl overflow-hidden">
         <table id="payables-report-table" class="w-full">
             <thead class="bg-surface-2">
                 <tr>
@@ -33,43 +33,18 @@
                 </tr>
             </thead>
             <tbody class="divide-y divide-border">
-                <tr class="hover:bg-surface-2 cursor-pointer" tabindex="0" onclick="window.location.href='{{ route('suppliers.show', ['id' => 1]) }}'" onkeydown="if(event.key==='Enter'){window.location.href='{{ route('suppliers.show', ['id' => 1]) }}'}">
-                    <td class="px-4 py-3 text-sm font-medium text-text-primary">ABC Distributors</td>
-                    <td class="px-4 py-3 text-sm text-text-primary font-medium">NPR 45,000.00</td>
-                    <td class="px-4 py-3 text-sm text-warning">NPR 45,000.00</td>
-                    <td class="px-4 py-3 text-sm text-text-muted">—</td>
-                </tr>
-                <tr class="hover:bg-surface-2 cursor-pointer" tabindex="0" onclick="window.location.href='{{ route('suppliers.show', ['id' => 2]) }}'" onkeydown="if(event.key==='Enter'){window.location.href='{{ route('suppliers.show', ['id' => 2]) }}'}">
-                    <td class="px-4 py-3 text-sm font-medium text-text-primary">Sharma Wholesale</td>
-                    <td class="px-4 py-3 text-sm text-text-primary font-medium">NPR 12,000.00</td>
-                    <td class="px-4 py-3 text-sm text-text-muted">—</td>
-                    <td class="px-4 py-3 text-sm text-danger">NPR 12,000.00</td>
-                </tr>
+                @forelse ($rows as $row)
+                    <tr class="hover:bg-surface-2 cursor-pointer" tabindex="0" onclick="window.location.href='{{ route('suppliers.show', ['id' => $row['id']]) }}'" onkeydown="if(event.key==='Enter'){window.location.href='{{ route('suppliers.show', ['id' => $row['id']]) }}'}">
+                        <td class="px-4 py-3 text-sm font-medium text-text-primary">{{ $row['name'] }}</td>
+                        <td class="px-4 py-3 text-sm text-text-primary font-medium">NPR {{ number_format($row['outstanding'], 2) }}</td>
+                        <td class="px-4 py-3 text-sm text-warning">NPR {{ number_format($row['due'], 2) }}</td>
+                        <td class="px-4 py-3 text-sm text-danger">NPR {{ number_format($row['overdue'], 2) }}</td>
+                    </tr>
+                @empty
+                    <tr><td colspan="4" class="px-4 py-8 text-center text-sm text-text-muted">No outstanding payables.</td></tr>
+                @endforelse
             </tbody>
         </table>
     </div>
 </div>
 
-<script>
-function downloadTableCSV(tableId, filename) {
-    const table = document.getElementById(tableId);
-    if (!table) return;
-    const rows = [];
-    table.querySelectorAll('tr').forEach(function (tr) {
-        const cells = [];
-        tr.querySelectorAll('th, td').forEach(function (cell) {
-            let text = cell.innerText.replace(/\s+/g, ' ').trim();
-            if (text.indexOf(',') !== -1 || text.indexOf('"') !== -1) text = '"' + text.replace(/"/g, '""') + '"';
-            cells.push(text);
-        });
-        rows.push(cells.join(','));
-    });
-    const blob = new Blob([rows.join('\n')], { type: 'text/csv;charset=utf-8;' });
-    const link = document.createElement('a');
-    link.href = URL.createObjectURL(blob);
-    link.download = filename + '.csv';
-    document.body.appendChild(link);
-    link.click();
-    setTimeout(function () { URL.revokeObjectURL(link.href); link.remove(); }, 100);
-}
-</script>

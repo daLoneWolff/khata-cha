@@ -3,7 +3,13 @@
 use Illuminate\Support\Facades\Route;
 use App\Livewire\Dashboard\Dashboard;
 use App\Livewire\Assistant\Index as Assistant;
+use App\Livewire\Auth\ForgotPassword;
+use App\Livewire\Auth\Login;
+use App\Livewire\Auth\Register;
+use App\Livewire\Auth\ResetPassword;
 use App\Livewire\Layout\AppLayout;
+use App\Livewire\Logs\Index as Logs;
+use App\Livewire\Profile\Show as Profile;
 use App\Livewire\Sales\Index as SalesList;
 use App\Livewire\Sales\Create as NewSale;
 use App\Livewire\Sales\Show as SaleDetail;
@@ -53,9 +59,10 @@ Route::get('/', fn() => redirect()->route('dashboard'));
 
 // Auth routes
 Route::middleware('guest')->group(function () {
-    Route::get('/login', fn() => view('auth.login'))->name('login');
-    Route::get('/register', fn() => view('auth.register'))->name('register');
-    Route::get('/forgot-password', fn() => view('auth.forgot-password'))->name('password.request');
+    Route::get('/login', Login::class)->name('login');
+    Route::get('/register', Register::class)->name('register');
+    Route::get('/forgot-password', ForgotPassword::class)->name('password.request');
+    Route::get('/reset-password/{token}', ResetPassword::class)->name('password.reset');
 });
 
 Route::post('/logout', function () {
@@ -64,6 +71,8 @@ Route::post('/logout', function () {
     request()->session()->regenerateToken();
     return redirect('/login');
 })->name('logout');
+
+Route::middleware(['auth'])->group(function () {
 
 Route::get('/dashboard', Dashboard::class)->name('dashboard');
 
@@ -101,7 +110,6 @@ Route::prefix('customers')->name('customers.')->group(function () {
     Route::get('/{id}', CustomerDetail::class)->name('show');
     Route::get('/{id}/payment', CustomerPayment::class)->name('payment');
     Route::get('/{id}/edit', CustomerEdit::class)->name('edit');
-    Route::get('/{id}/payment', CustomerPayment::class)->name('payment');
 });
 
 Route::prefix('suppliers')->name('suppliers.')->group(function () {
@@ -119,6 +127,10 @@ Route::prefix('expenses')->name('expenses.')->group(function () {
 });
 
 Route::get('/notifications', NotificationsIndex::class)->name('notifications');
+
+Route::get('/logs', Logs::class)->name('logs');
+
+Route::get('/profile', Profile::class)->name('profile');
 
 Route::get('/payments-in', PaymentIn::class)->name('payments.in');
 Route::get('/payments-out', PaymentOut::class)->name('payments.out');
@@ -141,3 +153,5 @@ Route::prefix('settings')->name('settings.')->group(function () {
 });
 
 Route::get('/test-layout', AppLayout::class);
+
+});

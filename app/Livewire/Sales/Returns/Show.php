@@ -2,14 +2,27 @@
 
 namespace App\Livewire\Sales\Returns;
 
-use Livewire\Component;
 use Livewire\Attributes\Layout;
+use Livewire\Component;
 
 #[Layout('layouts.app')]
 class Show extends Component
 {
+    public int $returnId;
+
+    public function mount($id)
+    {
+        $this->returnId = (int) $id;
+    }
+
     public function render()
     {
-        return view('livewire.sales.returns.show');
+        $return = auth()->user()->shop->saleReturns()
+            ->with(['sale.customer', 'lines'])
+            ->findOrFail($this->returnId);
+
+        return view('livewire.sales.returns.show', [
+            'return' => $return,
+        ]);
     }
 }

@@ -1,4 +1,4 @@
-<div class="space-y-6" x-data="newPurchaseForm()">
+<div class="space-y-6">
     <div class="flex flex-wrap items-center justify-between gap-3">
         <div>
             <h1 class="text-2xl font-bold text-text-primary">New Purchase</h1>
@@ -7,46 +7,52 @@
         <a href="{{ route('purchases.index') }}" class="btn-secondary">Back to Purchases</a>
     </div>
 
-    <div x-show="errors.length" x-cloak class="bg-danger-bg/60 border border-danger/30 rounded-xl p-4">
-        <p class="text-sm font-semibold text-danger mb-1">Unable to complete purchase.</p>
-        <ul class="list-disc list-inside text-sm text-danger">
-            <template x-for="e in errors" :key="e"><li x-text="e"></li></template>
-        </ul>
-    </div>
+    @if ($errors->any())
+        <div class="bg-danger-bg/60 border border-danger/30 rounded-xl p-4">
+            <p class="text-sm font-semibold text-danger mb-1">Unable to complete purchase.</p>
+            <ul class="list-disc list-inside text-sm text-danger">
+                @foreach ($errors->all() as $error)
+                    <li>{{ $error }}</li>
+                @endforeach
+            </ul>
+        </div>
+    @endif
 
-    <div class="bg-white border border-border rounded-xl p-5">
+    <div class="bg-surface border border-border rounded-xl p-5">
         <h3 class="text-base font-semibold text-text-primary mb-4">Supplier</h3>
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
                 <label class="block text-sm font-medium text-text-primary mb-1">Supplier <span class="text-danger">*</span></label>
-                <select x-model="supplier" class="w-full px-3 py-2 bg-white border border-border rounded-lg text-text-primary focus:outline-none focus:ring-2 focus:ring-primary">
+                <select wire:model="supplier_id" class="w-full px-3 py-2 bg-surface border border-border rounded-lg text-text-primary focus:outline-none focus:ring-2 focus:ring-primary">
                     <option value="">Select supplier...</option>
-                    <option>ABC Distributors</option>
-                    <option>Sharma Wholesale</option>
-                    <option>Everest Trading</option>
+                    @foreach ($suppliers as $supplier)
+                        <option value="{{ $supplier->id }}">{{ $supplier->name }} · {{ $supplier->phone }}</option>
+                    @endforeach
                 </select>
             </div>
             <div>
                 <label class="block text-sm font-medium text-text-primary mb-1">Purchase Date</label>
-                <input type="date" value="2026-10-06" class="w-full px-3 py-2 bg-white border border-border rounded-lg text-text-primary focus:outline-none focus:ring-2 focus:ring-primary">
+                <input type="date" wire:model="purchase_date" class="w-full px-3 py-2 bg-surface border border-border rounded-lg text-text-primary focus:outline-none focus:ring-2 focus:ring-primary">
             </div>
         </div>
     </div>
 
-    <div class="bg-white border border-border rounded-xl p-5">
+    <div class="bg-surface border border-border rounded-xl p-5">
         <h3 class="text-base font-semibold text-text-primary mb-1">Purchase Items</h3>
         <p class="text-sm text-text-secondary mb-4">Purchase price is prefilled — you may change it for this purchase. It never changes the selling price.</p>
         <div class="relative mb-4 max-w-xl">
             <svg class="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-text-muted" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" /></svg>
-            <input type="text" x-model="search" @focus="searchOpen = true" placeholder="Search product..." class="w-full pl-10 pr-4 py-2 bg-surface-2 border border-border rounded-lg text-text-primary placeholder-text-muted focus:outline-none focus:ring-2 focus:ring-primary">
-            <div x-show="searchOpen && filteredProducts.length" x-cloak @click.outside="searchOpen = false" class="absolute top-full left-0 right-0 mt-1 bg-white border border-border rounded-lg shadow-lg overflow-hidden z-20 max-h-64 overflow-y-auto">
-                <template x-for="p in filteredProducts" :key="p.code">
-                    <button type="button" @click="addItem(p)" class="w-full flex items-center justify-between px-4 py-2.5 hover:bg-surface-2 text-left">
-                        <span><span class="text-sm font-medium text-text-primary" x-text="p.name"></span> <span class="text-xs text-text-muted" x-text="p.code"></span></span>
-                        <span class="text-xs text-text-secondary" x-text="'Stock: ' + p.stock + ' ' + p.unit"></span>
-                    </button>
-                </template>
-            </div>
+            <input type="text" wire:model.live="search" wire:focus="$set('searchOpen', true)" placeholder="Search product..." class="w-full pl-10 pr-4 py-2 bg-surface-2 border border-border rounded-lg text-text-primary placeholder-text-muted focus:outline-none focus:ring-2 focus:ring-primary">
+            @if ($searchOpen && $results->count())
+                <div class="absolute top-full left-0 right-0 mt-1 bg-surface border border-border rounded-lg shadow-lg overflow-hidden z-20 max-h-64 overflow-y-auto">
+                    @foreach ($results as $product)
+                        <button type="button" wire:click="addProduct({{ $product->id }})" class="w-full flex items-center justify-between px-4 py-2.5 hover:bg-surface-2 text-left">
+                            <span><span class="text-sm font-medium text-text-primary">{{ $product->name }}</span> <span class="text-xs text-text-muted">{{ $product->item_code }}</span></span>
+                            <span class="text-xs text-text-secondary">Stock: {{ \App\Support\Quantity::trim($product->current_stock) }} {{ $product->primaryUnit->name }}</span>
+                        </button>
+                    @endforeach
+                </div>
+            @endif
         </div>
         <div class="overflow-x-auto">
             <table class="w-full">
@@ -62,149 +68,86 @@
                     </tr>
                 </thead>
                 <tbody class="divide-y divide-border">
-                    <template x-for="(line, i) in lines" :key="line.code">
+                    @forelse ($lines as $i => $line)
                         <tr>
-                            <td class="px-4 py-3 text-sm text-text-secondary whitespace-nowrap" x-text="line.code"></td>
+                            <td class="px-4 py-3 text-sm text-text-secondary whitespace-nowrap">{{ $line['code'] }}</td>
                             <td class="px-4 py-3">
-                                <p class="text-sm font-medium text-text-primary" x-text="line.name"></p>
-                                <p class="text-xs text-success" x-text="line.stockNote"></p>
+                                <p class="text-sm font-medium text-text-primary">{{ $line['name'] }}</p>
+                                <p class="text-xs text-success">Stock increases on completion</p>
                             </td>
-                            <td class="px-4 py-3"><input type="number" x-model.number="line.qty" @input="recalc(line)" min="0.0001" step="any" class="w-24 px-2 py-1 border border-border rounded-lg text-sm"></td>
+                            <td class="px-4 py-3"><input type="number" wire:model.live="lines.{{ $i }}.qty" min="0.0001" step="any" class="w-24 px-2 py-1 border border-border rounded-lg text-sm"></td>
                             <td class="px-4 py-3">
-                                <select x-model="line.unit" @change="unitChanged(line)" class="px-2 py-1 border border-border rounded-lg text-sm">
-                                    <option x-text="line.product.unit"></option>
-                                    <template x-if="line.product.secUnit"><option x-text="line.product.secUnit"></option></template>
+                                <select wire:model.live="lines.{{ $i }}.unit_id" class="px-2 py-1 border border-border rounded-lg text-sm">
+                                    <option value="{{ $line['primary_unit_id'] }}">{{ $line['primary_unit'] }}</option>
+                                    @if ($line['secondary_unit_id'])
+                                        <option value="{{ $line['secondary_unit_id'] }}">{{ $line['secondary_unit'] }}</option>
+                                    @endif
                                 </select>
                             </td>
-                            <td class="px-4 py-3"><input type="number" x-model.number="line.price" @input="recalc(line)" min="0" step="any" class="w-28 px-2 py-1 border border-border rounded-lg text-sm"></td>
-                            <td class="px-4 py-3 text-sm text-text-primary font-medium whitespace-nowrap" x-text="fmt(line.total)"></td>
-                            <td class="px-4 py-3"><button type="button" @click="removeLine(i)" class="text-danger hover:underline text-sm">Remove</button></td>
+                            <td class="px-4 py-3"><input type="number" wire:model.live="lines.{{ $i }}.unit_price" min="0" step="any" class="w-28 px-2 py-1 border border-border rounded-lg text-sm"></td>
+                            <td class="px-4 py-3 text-sm text-text-primary font-medium whitespace-nowrap">NPR {{ number_format($this->lineTotal($line), 2) }}</td>
+                            <td class="px-4 py-3"><button type="button" wire:click="removeLine({{ $i }})" class="text-danger hover:underline text-sm">Remove</button></td>
                         </tr>
-                    </template>
-                    <template x-if="!lines.length">
+                    @empty
                         <tr><td colspan="7" class="px-4 py-6 text-center text-sm text-text-muted">No items yet — search and add products above.</td></tr>
-                    </template>
+                    @endforelse
                 </tbody>
             </table>
         </div>
     </div>
 
-    <div class="bg-white border border-border rounded-xl p-5">
+    <div class="bg-surface border border-border rounded-xl p-5">
         <h3 class="text-base font-semibold text-text-primary mb-1">Payment</h3>
         <p class="text-sm text-text-secondary mb-4">A purchase may have multiple payments. The total can never exceed the purchase total.</p>
-        <template x-for="(p, i) in payments" :key="i">
+        @foreach ($payments as $i => $payment)
             <div class="flex items-center justify-between text-sm bg-surface-2/70 rounded-lg px-4 py-2.5 mb-2 max-w-xl">
-                <span class="text-text-secondary" x-text="p.method"></span>
-                <span class="flex items-center gap-3"><span class="font-medium text-text-primary" x-text="fmt(p.amount)"></span><button type="button" @click="payments.splice(i, 1)" class="text-danger hover:underline text-xs">Remove</button></span>
+                <span class="text-text-secondary">{{ $payment['method'] }}</span>
+                <span class="flex items-center gap-3"><span class="font-medium text-text-primary">NPR {{ number_format($payment['amount'], 2) }}</span><button type="button" wire:click="removePayment({{ $i }})" class="text-danger hover:underline text-xs">Remove</button></span>
             </div>
-        </template>
-        <p x-show="!payments.length" class="text-sm text-text-muted mb-3">No payment recorded yet — leave empty for a fully unpaid purchase.</p>
+        @endforeach
+        @if (! count($payments))
+            <p class="text-sm text-text-muted mb-3">No payment recorded yet — leave empty for a fully unpaid purchase.</p>
+        @endif
         <div class="flex flex-col sm:flex-row gap-2 max-w-xl">
-            <select x-model="payMethod" class="sm:w-40 px-3 py-2 bg-white border border-border rounded-lg text-sm">
-                <option>Cash</option><option>Bank</option><option>Other</option>
+            <select wire:model="pay_method_id" class="sm:w-40 px-3 py-2 bg-surface border border-border rounded-lg text-sm">
+                @foreach ($methods as $method)
+                    <option value="{{ $method->id }}">{{ $method->name }}</option>
+                @endforeach
             </select>
-            <input type="number" x-model.number="payAmount" min="0" step="any" placeholder="NPR 0.00" class="flex-1 px-3 py-2 border border-border rounded-lg text-sm">
-            <button type="button" @click="addPayment()" class="btn-secondary text-sm whitespace-nowrap">+ Add Payment</button>
+            <input type="number" wire:model="pay_amount" min="0" step="any" placeholder="NPR 0.00" class="flex-1 min-w-0 px-3 py-2 border border-border rounded-lg text-sm">
+            <button type="button" wire:click="addPayment" class="btn-secondary text-sm whitespace-nowrap">+ Add Payment</button>
         </div>
-        <div x-show="outstanding > 0" x-cloak class="mt-4 max-w-xl">
-            <label class="block text-sm font-medium text-text-primary mb-1">Due Date <span class="text-danger">*</span></label>
-            <input type="date" x-model="dueDate" class="w-full sm:w-64 px-3 py-2 bg-white border border-border rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-primary">
+        <div class="mt-4 max-w-xl">
+            <label class="block text-sm font-medium text-text-primary mb-1">Due Date @if ($this->outstanding() > 0)<span class="text-danger">*</span>@endif</label>
+            <input type="date" wire:model="due_date" class="w-full sm:w-64 px-3 py-2 bg-surface border border-border rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-primary">
         </div>
     </div>
 
-    <div class="bg-white border border-border rounded-xl p-5">
+    <div class="bg-surface border border-border rounded-xl p-5">
         <h3 class="text-base font-semibold text-text-primary mb-4">Purchase Summary</h3>
         <div class="flex flex-col xl:flex-row gap-4">
             <div class="flex-1 grid grid-cols-2 lg:grid-cols-4 gap-3">
                 <div class="rounded-lg bg-surface-2/70 px-4 py-3">
                     <p class="text-xs text-text-muted">Subtotal</p>
-                    <p class="text-base font-semibold text-text-primary tabular-nums mt-0.5" x-text="fmt(subtotal)"></p>
+                    <p class="text-base font-semibold text-text-primary tabular-nums mt-0.5">NPR {{ number_format($this->subtotal(), 2) }}</p>
                 </div>
                 <div class="rounded-lg bg-surface-2/70 px-4 py-3">
                     <p class="text-xs text-text-muted">Total</p>
-                    <p class="text-base font-semibold text-text-primary tabular-nums mt-0.5" x-text="fmt(subtotal)"></p>
+                    <p class="text-base font-semibold text-text-primary tabular-nums mt-0.5">NPR {{ number_format($this->subtotal(), 2) }}</p>
                 </div>
                 <div class="rounded-lg bg-surface-2/70 px-4 py-3">
                     <p class="text-xs text-text-muted">Paid</p>
-                    <p class="text-base font-semibold text-text-primary tabular-nums mt-0.5" x-text="fmt(paid)"></p>
+                    <p class="text-base font-semibold text-text-primary tabular-nums mt-0.5">NPR {{ number_format($this->paidTotal(), 2) }}</p>
                 </div>
-                <div class="rounded-lg px-4 py-3" :class="outstanding > 0 ? 'bg-danger-bg/60' : 'bg-success-bg/60'">
+                <div class="rounded-lg px-4 py-3 {{ $this->outstanding() > 0 ? 'bg-danger-bg/60' : 'bg-success-bg/60' }}">
                     <p class="text-xs text-text-muted">Outstanding</p>
-                    <p class="text-base font-semibold tabular-nums mt-0.5" :class="outstanding > 0 ? 'text-danger' : 'text-success'" x-text="fmt(outstanding)"></p>
+                    <p class="text-base font-semibold tabular-nums mt-0.5 {{ $this->outstanding() > 0 ? 'text-danger' : 'text-success' }}">NPR {{ number_format($this->outstanding(), 2) }}</p>
                 </div>
             </div>
             <div class="flex flex-col justify-center xl:w-64 shrink-0">
-                <button type="button" @click="completePurchase()" class="btn-primary w-full text-base py-3">Complete Purchase · <span x-text="fmt(subtotal)"></span></button>
+                <button type="button" wire:click="complete" class="btn-primary w-full text-base py-3">Complete Purchase · NPR {{ number_format($this->subtotal(), 2) }}</button>
             </div>
         </div>
     </div>
 </div>
 
-<script>
-function newPurchaseForm() {
-    const products = [
-        { code: 'NOD-001', name: 'Wai Wai Noodles', unit: 'BOX', secUnit: 'PCS', conv: 24, price: 2000, stock: 45 },
-        { code: 'RIC-001', name: 'Basmati Rice 25kg', unit: 'BAG', secUnit: 'KG', conv: 25, price: 2800, stock: 8 },
-        { code: 'OIL-001', name: 'Sunflower Oil 1L', unit: 'BOTTLE', secUnit: null, conv: null, price: 195, stock: 0 },
-        { code: 'BIS-001', name: 'Britannia Biscuits', unit: 'PACK', secUnit: 'PCS', conv: 12, price: 100, stock: 60 },
-        { code: 'SUG-001', name: 'Sugar 1kg', unit: 'KG', secUnit: null, conv: null, price: 125, stock: 25 },
-        { code: 'MIL-001', name: 'Milk 500ml', unit: 'PACK', secUnit: null, conv: null, price: 55, stock: 40 },
-    ];
-    return {
-        products,
-        supplier: '',
-        search: '', searchOpen: false,
-        lines: [], payments: [],
-        payMethod: 'Cash', payAmount: null, dueDate: '', errors: [],
-        get filteredProducts() {
-            const q = this.search.trim().toLowerCase();
-            if (q.length < 1) return [];
-            return this.products.filter(p => p.name.toLowerCase().includes(q) || p.code.toLowerCase().includes(q)).slice(0, 6);
-        },
-        unitPrice(p, unit) {
-            if (unit === p.unit || !p.secUnit) return p.price;
-            return Math.round((p.price / p.conv) * 100) / 100;
-        },
-        baseQty(line) {
-            const p = line.product;
-            return line.unit === p.unit || !p.secUnit ? (line.qty || 0) : (line.qty || 0) / p.conv;
-        },
-        addItem(p) {
-            if (this.lines.some(l => l.code === p.code)) { this.searchOpen = false; this.search = ''; return; }
-            const line = { product: p, code: p.code, name: p.name, qty: 1, unit: p.unit, price: p.price, total: 0, stockNote: '' };
-            this.lines.push(line); this.recalc(line);
-            this.search = ''; this.searchOpen = false;
-        },
-        removeLine(i) { this.lines.splice(i, 1); },
-        unitChanged(line) { line.price = this.unitPrice(line.product, line.unit); this.recalc(line); },
-        recalc(line) {
-            line.total = Math.round((line.qty || 0) * (line.price || 0) * 100) / 100;
-            const gain = this.baseQty(line);
-            line.stockNote = 'Stock impact: +' + (Math.round(gain * 10000) / 10000) + ' ' + line.product.unit;
-        },
-        get subtotal() { return Math.round(this.lines.reduce((s, l) => s + (l.total || 0), 0) * 100) / 100; },
-        get paid() { return Math.round(this.payments.reduce((s, p) => s + (p.amount || 0), 0) * 100) / 100; },
-        get outstanding() { return Math.round((this.subtotal - this.paid) * 100) / 100; },
-        addPayment() {
-            const amt = Number(this.payAmount || 0);
-            if (!(amt > 0) || amt > this.outstanding) return;
-            this.payments.push({ method: this.payMethod, amount: Math.round(amt * 100) / 100 });
-            this.payAmount = null;
-        },
-        completePurchase() {
-            this.errors = [];
-            if (!this.supplier) this.errors.push('A supplier is required for every purchase.');
-            if (!this.lines.length) this.errors.push('Add at least one product to the purchase.');
-            this.lines.forEach(l => {
-                if (!(l.qty > 0)) this.errors.push(l.name + ': quantity must be greater than 0.');
-                if (!(l.price >= 0)) this.errors.push(l.name + ': price cannot be negative.');
-            });
-            if (this.paid > this.subtotal) this.errors.push('Payment exceeds the purchase total.');
-            if (this.outstanding > 0 && !this.dueDate) this.errors.push('A due date is required when the purchase has an outstanding balance.');
-            if (!this.errors.length) window.location.href = '{{ route('purchases.index') }}';
-            else window.scrollTo({ top: 0, behavior: 'smooth' });
-        },
-        fmt(n) { return 'NPR ' + Number(n || 0).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); },
-    };
-}
-</script>

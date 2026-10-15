@@ -64,7 +64,7 @@
     @endforeach
 
     <!-- Collapsed sidebar tooltips -->
-    <div x-show="!sidebarOpen" x-cloak x-transition class="fixed left-20 top-0 bottom-0 w-48 bg-white border-r border-border z-50 hidden lg:block p-2 overflow-y-auto" style="margin-left: -2px;">
+    <div x-show="!sidebarOpen" x-cloak x-transition class="fixed left-20 top-0 bottom-0 w-48 bg-surface border-r border-border z-50 hidden lg:block p-2 overflow-y-auto" style="margin-left: -2px;">
         @foreach($navItems as $group)
             @php($groupActive = $currentRoute === $group['route'] || collect($group['children'] ?? [])->contains('route', $currentRoute))
             <div class="relative group">
@@ -78,7 +78,7 @@
                     <span class="truncate">{{ $group['name'] }}</span>
                 </button>
                 @if($group['children'] ?? false)
-                    <div class="absolute left-full top-0 ml-2 w-56 bg-white border border-border rounded-lg shadow-lg py-1 opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all duration-150 z-50">
+                    <div class="absolute left-full top-0 ml-2 w-56 bg-surface border border-border rounded-lg shadow-lg py-1 opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all duration-150 z-50">
                         @foreach($group['children'] as $child)
                             <a 
                                 href="{{ route($child['route']) }}" 
@@ -92,3 +92,4 @@
         @endforeach
     </div>
 </nav>
+

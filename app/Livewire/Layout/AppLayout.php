@@ -8,32 +8,69 @@ class AppLayout extends Component
 {
     public $sidebarOpen = true;
     public $activeRoute = 'dashboard';
-    public $searchQuery = '';
-    public $searchOpen = false;
-    public $searchResults = [];
     public $notifications = [];
     public $unreadCount = 0;
-    public $showNotificationDropdown = false;
-    public $showUserDropdown = false;
-
-    protected $listeners = ['open-global-search' => 'openGlobalSearch'];
 
     public function mount()
     {
         $this->activeRoute = request()->route()?->getName() ?? 'dashboard';
-        $this->loadDemoData();
+        $this->loadNotifications();
     }
 
-    public function loadDemoData()
+    public function loadNotifications()
     {
-        $this->notifications = [
-            ['id' => 1, 'type' => 'Low Stock', 'title' => 'Basmati Rice 25kg', 'description' => 'Current stock: 8 BAG (Threshold: 5 BAG)', 'time' => '09:30', 'read' => false, 'icon' => 'warning'],
-            ['id' => 2, 'type' => 'Out of Stock', 'title' => 'Sunflower Oil 1L', 'description' => 'Product is completely out of stock', 'time' => '08:15', 'read' => false, 'icon' => 'danger'],
-            ['id' => 3, 'type' => 'Customer Overdue', 'title' => 'Ramesh Thapa', 'description' => 'Outstanding NPR 15,000 overdue since 2026-10-05', 'time' => '10:00', 'read' => true, 'icon' => 'danger'],
-            ['id' => 4, 'type' => 'Supplier Due', 'title' => 'ABC Distributors', 'description' => 'NPR 45,000 due on 2026-10-06', 'time' => '09:00', 'read' => false, 'icon' => 'warning'],
-            ['id' => 5, 'type' => 'Customer Due', 'title' => 'Sita Devi', 'description' => 'NPR 8,500 due on 2026-10-07', 'time' => '11:30', 'read' => false, 'icon' => 'warning'],
-        ];
-        $this->unreadCount = collect($this->notifications)->where('read', false)->count();
+        $user = auth()->user();
+
+        if (! $user) {
+            $this->notifications = [];
+            $this->unreadCount = 0;
+
+            return;
+        }
+
+        \App\Support\NotificationService::syncFor($user);
+
+        $records = $user->notifications()->latest()->limit(8)->get();
+
+        $this->notifications = $records->map(function ($record) {
+            $data = $record->data;
+
+            return [
+                'id' => $record->id,
+                'type' => $this->categoryLabel($data['category'] ?? ''),
+                'title' => $data['title'] ?? '',
+                'description' => $data['description'] ?? '',
+                'url' => $data['url'] ?? '/notifications',
+                'time' => $record->created_at->format('H:i'),
+                'read' => $record->read_at !== null,
+                'icon' => $this->categoryIcon($data['category'] ?? ''),
+            ];
+        })->toArray();
+
+        $this->unreadCount = $user->notifications()->whereNull('read_at')->count();
+    }
+
+    private function categoryLabel(string $category): string
+    {
+        return match ($category) {
+            'LOW_STOCK' => 'Low Stock',
+            'OUT_OF_STOCK' => 'Out of Stock',
+            'CUSTOMER_DUE' => 'Customer Due',
+            'CUSTOMER_DUE_TODAY' => 'Customer Due Today',
+            'CUSTOMER_OVERDUE' => 'Customer Overdue',
+            'SUPPLIER_DUE' => 'Supplier Due',
+            'SUPPLIER_DUE_TODAY' => 'Supplier Due Today',
+            'SUPPLIER_OVERDUE' => 'Supplier Overdue',
+            default => 'Notice',
+        };
+    }
+
+    private function categoryIcon(string $category): string
+    {
+        return match ($category) {
+            'OUT_OF_STOCK', 'CUSTOMER_OVERDUE', 'SUPPLIER_OVERDUE' => 'danger',
+            default => 'warning',
+        };
     }
 
     public function toggleSidebar()
@@ -41,72 +78,26 @@ class AppLayout extends Component
         $this->sidebarOpen = !$this->sidebarOpen;
     }
 
-    public function openGlobalSearch()
+    public function markNotificationRead($id)
     {
-        $this->searchOpen = true;
-        $this->searchQuery = '';
-        $this->searchResults = [];
-    }
-
-    public function closeGlobalSearch()
-    {
-        $this->searchOpen = false;
-    }
-
-    public function updatedSearchQuery($value)
-    {
-        if (strlen($value) < 2) {
-            $this->searchResults = [];
+        $user = auth()->user();
+        if (! $user) {
             return;
         }
 
-        $products = [
-            ['id' => 1, 'name' => 'Wai Wai Noodles', 'code' => 'NOD-001', 'type' => 'Product'],
-            ['id' => 2, 'name' => 'Basmati Rice 25kg', 'code' => 'RIC-001', 'type' => 'Product'],
-            ['id' => 3, 'name' => 'Sunflower Oil 1L', 'code' => 'OIL-001', 'type' => 'Product'],
-            ['id' => 4, 'name' => 'Britannia Biscuits', 'code' => 'BIS-001', 'type' => 'Product'],
-            ['id' => 5, 'name' => 'Sugar 1kg', 'code' => 'SUG-001', 'type' => 'Product'],
-            ['id' => 6, 'name' => 'Milk 500ml', 'code' => 'MIL-001', 'type' => 'Product'],
-        ];
-
-        $customers = [
-            ['id' => 1, 'name' => 'Ramesh Thapa', 'phone' => '9841000001', 'type' => 'Customer'],
-            ['id' => 2, 'name' => 'Sita Devi', 'phone' => '9841000002', 'type' => 'Customer'],
-            ['id' => 3, 'name' => 'Hari Bahadur', 'phone' => '9841000003', 'type' => 'Customer'],
-            ['id' => 4, 'name' => 'Anita Gurung', 'phone' => '9841000004', 'type' => 'Customer'],
-        ];
-
-        $suppliers = [
-            ['id' => 1, 'name' => 'ABC Distributors', 'phone' => '9851000001', 'type' => 'Supplier'],
-            ['id' => 2, 'name' => 'Sharma Wholesale', 'phone' => '9851000002', 'type' => 'Supplier'],
-            ['id' => 3, 'name' => 'Everest Trading', 'phone' => '9851000003', 'type' => 'Supplier'],
-        ];
-
-        $all = array_merge($products, $customers, $suppliers);
-        $this->searchResults = collect($all)
-            ->filter(fn($item) => stripos($item['name'], $value) !== false || stripos($item['code'] ?? '', $value) !== false || stripos($item['phone'] ?? '', $value) !== false)
-            ->take(10)
-            ->values()
-            ->toArray();
-    }
-
-    public function markNotificationRead($id)
-    {
-        foreach ($this->notifications as &$notification) {
-            if ($notification['id'] == $id && !$notification['read']) {
-                $notification['read'] = true;
-                $this->unreadCount = max(0, $this->unreadCount - 1);
-                break;
-            }
-        }
+        $user->notifications()->whereKey($id)->whereNull('read_at')->update(['read_at' => now()]);
+        $this->loadNotifications();
     }
 
     public function markAllNotificationsRead()
     {
-        foreach ($this->notifications as &$notification) {
-            $notification['read'] = true;
+        $user = auth()->user();
+        if (! $user) {
+            return;
         }
-        $this->unreadCount = 0;
+
+        $user->notifications()->whereNull('read_at')->update(['read_at' => now()]);
+        $this->loadNotifications();
     }
 
     public function render()
@@ -136,6 +127,7 @@ class AppLayout extends Component
                 ['name' => 'Stock', 'route' => 'reports.stock'],
             ]],
             ['name' => 'Notifications', 'route' => 'notifications', 'icon' => 'M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9'],
+            ['name' => 'Logs', 'route' => 'logs', 'icon' => 'M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z'],
             ['name' => 'AI Assistant', 'route' => 'assistant', 'icon' => 'M5 3v4M3 5h4M6 17v4m-2-2h4m5-16l2.286 6.857L21 12l-5.714 2.143L13 21l-2.286-6.857L5 12l5.714-2.143L13 3z'],
             ['name' => 'Settings', 'route' => 'settings.shop', 'icon' => 'M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z', 'children' => [
                 ['name' => 'Shop', 'route' => 'settings.shop'],

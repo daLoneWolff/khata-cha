@@ -7,46 +7,38 @@
         </a>
     </div>
 
-    <div class="bg-white border border-border rounded-xl p-4">
+    <div class="bg-surface border border-border rounded-xl p-4">
         <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
             <div>
                 <label class="block text-xs font-medium text-text-muted mb-1">From</label>
-                <input type="date" value="2026-10-01" class="w-full px-3 py-2 bg-white border border-border rounded-lg text-sm">
+                <input type="date" wire:model.live="from" class="w-full px-3 py-2 bg-surface border border-border rounded-lg text-sm">
             </div>
             <div>
                 <label class="block text-xs font-medium text-text-muted mb-1">To</label>
-                <input type="date" value="2026-10-06" class="w-full px-3 py-2 bg-white border border-border rounded-lg text-sm">
+                <input type="date" wire:model.live="to" class="w-full px-3 py-2 bg-surface border border-border rounded-lg text-sm">
             </div>
             <div>
                 <label class="block text-xs font-medium text-text-muted mb-1">Category</label>
-                <select class="w-full px-3 py-2 bg-white border border-border rounded-lg text-sm">
-                    <option>All Categories</option>
-                    <option>Rent</option>
-                    <option>Electricity</option>
-                    <option>Water</option>
-                    <option>Internet/Phone</option>
-                    <option>Transportation</option>
-                    <option>Salary/Wages</option>
-                    <option>Packaging</option>
-                    <option>Repairs &amp; Maintenance</option>
-                    <option>Office Supplies</option>
-                    <option>Cleaning</option>
-                    <option>Other</option>
+                <select wire:model.live="category_id" class="w-full px-3 py-2 bg-surface border border-border rounded-lg text-sm">
+                    <option value="">All Categories</option>
+                    @foreach ($categories as $category)
+                        <option value="{{ $category->id }}">{{ $category->name }}</option>
+                    @endforeach
                 </select>
             </div>
             <div>
                 <label class="block text-xs font-medium text-text-muted mb-1">Payment Method</label>
-                <select class="w-full px-3 py-2 bg-white border border-border rounded-lg text-sm">
-                    <option>All Methods</option>
-                    <option>Cash</option>
-                    <option>Bank</option>
-                    <option>Other</option>
+                <select wire:model.live="method_id" class="w-full px-3 py-2 bg-surface border border-border rounded-lg text-sm">
+                    <option value="">All Methods</option>
+                    @foreach ($methods as $method)
+                        <option value="{{ $method->id }}">{{ $method->name }}</option>
+                    @endforeach
                 </select>
             </div>
         </div>
     </div>
 
-    <div class="bg-white border border-border rounded-lg overflow-hidden">
+    <div class="bg-surface border border-border rounded-lg overflow-hidden table-card">
         <table class="w-full">
             <thead class="bg-surface-2">
                 <tr>
@@ -58,42 +50,31 @@
                 </tr>
             </thead>
             <tbody class="divide-y divide-border">
-                <tr class="hover:bg-surface-2 cursor-pointer" tabindex="0" onclick="window.location.href='{{ route('expenses.show', ['id' => 'EXP-001']) }}'" onkeydown="if(event.key==='Enter'){window.location.href='{{ route('expenses.show', ['id' => 'EXP-001']) }}'}">
-                    <td class="px-4 py-3 text-sm text-text-secondary">2026-10-01</td>
-                    <td class="px-4 py-3 text-sm text-text-primary">Rent</td>
-                    <td class="px-4 py-3 text-sm text-text-primary font-medium">NPR 15,000</td>
-                    <td class="px-4 py-3 text-sm text-text-secondary">Bank</td>
-                    <td class="px-4 py-3 text-sm text-text-secondary">October shop rent</td>
-                </tr>
-                <tr class="hover:bg-surface-2 cursor-pointer" tabindex="0" onclick="window.location.href='{{ route('expenses.show', ['id' => 'EXP-002']) }}'" onkeydown="if(event.key==='Enter'){window.location.href='{{ route('expenses.show', ['id' => 'EXP-002']) }}'}">
-                    <td class="px-4 py-3 text-sm text-text-secondary">2026-10-02</td>
-                    <td class="px-4 py-3 text-sm text-text-primary">Electricity</td>
-                    <td class="px-4 py-3 text-sm text-text-primary font-medium">NPR 4,500</td>
-                    <td class="px-4 py-3 text-sm text-text-secondary">Cash</td>
-                    <td class="px-4 py-3 text-sm text-text-secondary">Monthly electricity bill</td>
-                </tr>
-                <tr class="hover:bg-surface-2 cursor-pointer" tabindex="0" onclick="window.location.href='{{ route('expenses.show', ['id' => 'EXP-003']) }}'" onkeydown="if(event.key==='Enter'){window.location.href='{{ route('expenses.show', ['id' => 'EXP-003']) }}'}">
-                    <td class="px-4 py-3 text-sm text-text-secondary">2026-10-03</td>
-                    <td class="px-4 py-3 text-sm text-text-primary">Transportation</td>
-                    <td class="px-4 py-3 text-sm text-text-primary font-medium">NPR 1,200</td>
-                    <td class="px-4 py-3 text-sm text-text-secondary">Cash</td>
-                    <td class="px-4 py-3 text-sm text-text-secondary">Stock pickup from Kalimati</td>
-                </tr>
-                <tr class="hover:bg-surface-2 cursor-pointer" tabindex="0" onclick="window.location.href='{{ route('expenses.show', ['id' => 'EXP-004']) }}'" onkeydown="if(event.key==='Enter'){window.location.href='{{ route('expenses.show', ['id' => 'EXP-004']) }}'}">
-                    <td class="px-4 py-3 text-sm text-text-secondary">2026-10-04</td>
-                    <td class="px-4 py-3 text-sm text-text-primary">Salary/Wages</td>
-                    <td class="px-4 py-3 text-sm text-text-primary font-medium">NPR 8,000</td>
-                    <td class="px-4 py-3 text-sm text-text-secondary">Bank</td>
-                    <td class="px-4 py-3 text-sm text-text-secondary">Staff salary</td>
-                </tr>
-                <tr class="hover:bg-surface-2 cursor-pointer" tabindex="0" onclick="window.location.href='{{ route('expenses.show', ['id' => 'EXP-005']) }}'" onkeydown="if(event.key==='Enter'){window.location.href='{{ route('expenses.show', ['id' => 'EXP-005']) }}'}">
-                    <td class="px-4 py-3 text-sm text-text-secondary">2026-10-05</td>
-                    <td class="px-4 py-3 text-sm text-text-primary">Internet/Phone</td>
-                    <td class="px-4 py-3 text-sm text-text-primary font-medium">NPR 1,500</td>
-                    <td class="px-4 py-3 text-sm text-text-secondary">Bank</td>
-                    <td class="px-4 py-3 text-sm text-text-secondary">WiFi + phone bill</td>
-                </tr>
+                @forelse ($expenses as $expense)
+                    <tr class="hover:bg-surface-2 cursor-pointer" tabindex="0" onclick="window.location.href='{{ route('expenses.show', ['id' => $expense->id]) }}'" onkeydown="if(event.key==='Enter'){window.location.href='{{ route('expenses.show', ['id' => $expense->id]) }}'}">
+                        <td class="px-4 py-3 text-sm text-text-secondary">{{ $expense->expense_date->format('Y-m-d') }}</td>
+                        <td class="px-4 py-3 text-sm text-text-primary">{{ $expense->expense_category_name_snapshot }}</td>
+                        <td class="px-4 py-3 text-sm text-text-primary font-medium">NPR {{ number_format($expense->amount, 2) }}</td>
+                        <td class="px-4 py-3 text-sm text-text-secondary">{{ $expense->payment_method_name_snapshot }}</td>
+                        <td class="px-4 py-3 text-sm text-text-secondary">{{ $expense->note ?? '—' }}</td>
+                    </tr>
+                @empty
+                    <tr>
+                        <td colspan="5" class="px-4 py-10 text-center h-[40vh] align-middle">
+                            <div class="relative inline-flex flex-col items-center justify-center px-8 py-6">
+                                <svg class="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 h-[36vh] w-auto text-border/40" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
+                                <p class="relative text-base font-semibold text-text-primary">No expenses yet</p>
+                                <p class="relative text-sm text-text-secondary mt-1">Record your first expense to see it here.</p>
+                            </div>
+                        </td>
+                    </tr>
+                @endforelse
             </tbody>
         </table>
     </div>
+
+    @if ($expenses->count())
+        <p class="text-sm text-text-secondary">Total for the selected filters: <span class="font-semibold text-text-primary">NPR {{ number_format($total, 2) }}</span></p>
+    @endif
 </div>
+
