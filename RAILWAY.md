@@ -66,11 +66,13 @@ GEMINI_MODEL=gemini-3.5-flash-lite
 AI_TIMEOUT=60
 ```
 
-Generate `APP_KEY` locally and paste the value into Railway:
+**`APP_KEY` is required.** Without it, every page returns a 500 with `No application encryption key has been specified`. Generate a fresh key locally and paste the whole value (including the `base64:` prefix) into Railway Variables:
 
 ```bash
-php artisan key:generate
+php artisan key:generate --show
 ```
+
+Do not commit the generated key. Changing it later invalidates existing encrypted cookies and sessions.
 
 Fill `GEMINI_API_KEY` with the real key from your Google AI Studio account. Leave it empty in `.env.example` and in GitHub.
 
@@ -108,6 +110,7 @@ Demo login: `demo@khata.local` / `KhataDemo2026!`.
 
 | Symptom | Check |
 |---|---|
+| 500: `No application encryption key has been specified` | Set `APP_KEY` in Railway Variables to a `base64:` key, then redeploy |
 | `composer install` says packages require `php >=8.4.1` | Keep `composer.json` PHP requirement at `^8.4`; Railpack uses that value |
 | `npm error EBUSY ... node_modules/.cache` | Don't run `npm ci` in `railway/build.sh`; Railpack already installs Node packages |
 | `Please provide a valid cache path` | Keep `storage/framework/views/.gitignore` in git so the compiled-view directory exists |
