@@ -14,8 +14,10 @@ Railpack reads the PHP version from `composer.json`. Keep the `php` requirement 
 ## 1. Create the project
 
 1. Create a Railway project from this GitHub repository.
-2. Add a **PostgreSQL** service to the same project.
-3. In the app service settings, generate a public domain under **Networking**.
+2. Add a **PostgreSQL** service to the same project (**New → Database → PostgreSQL**).
+3. Link it to the `khata-cha` service. Railway injects `DATABASE_URL` into the app automatically; the app reads that value directly.
+4. Set `DB_CONNECTION=pgsql` in the app's Variables. If you prefer an explicit reference instead of the injected `DATABASE_URL`, set `DB_URL=${{Postgres.DATABASE_URL}}` (use your database service's actual name).
+5. In the app service settings, generate a public domain under **Networking**.
 
 Root directory should be the Laravel app root (`khata-cha/` when deploying from the `khata-cha` repository).
 
@@ -47,6 +49,10 @@ APP_DEBUG=false
 APP_URL=https://your-railway-domain
 APP_TIMEZONE=Asia/Kathmandu
 
+# Leave false normally. Set to true only while running the demo seeder.
+DEMO_SEED_ENABLED=false
+
+# Railway injects DATABASE_URL when Postgres is linked; DB_URL is optional.
 DB_CONNECTION=pgsql
 DB_URL=${{Postgres.DATABASE_URL}}
 
@@ -76,6 +82,8 @@ Do not commit the generated key. Changing it later invalidates existing encrypte
 
 Fill `GEMINI_API_KEY` with the real key from your Google AI Studio account. Leave it empty in `.env.example` and in GitHub.
 
+The Postgres connection accepts either `DB_URL` or Railway's injected `DATABASE_URL`. With `DB_CONNECTION=pgsql`, linking the database is enough; `DB_URL` is only needed if you want an explicit service reference.
+
 ## 4. Deploy
 
 Push to `main`. Railway will:
@@ -94,17 +102,26 @@ After the first deploy, check:
 - **Review purchase draft** → **Confirm and save purchase** creates the real purchase.
 - `/logs` is reachable while logged in.
 
-## 5. Demo data
+## 5. Demo data in public production
 
-Do **not** seed demo data in production. `DemoSeeder` refuses to run when `APP_ENV=production`.
+You asked for the demo shop to be live in production. It is still **manual and opt-in** — deploys never create demo records on their own.
 
-For a staging/demo Railway environment only:
+1. In the app service's Variables, set `DEMO_SEED_ENABLED=true`, then redeploy or restart so the config is rebuilt.
+2. Run the seeder once with the Railway CLI:
 
-```bash
-railway run php artisan db:seed --class=DemoSeeder --force
-```
+   ```bash
+   railway login
+   railway link
+   railway run php artisan db:seed --class=DemoSeeder --force
+   ```
 
-Demo login: `demo@khata.local` / `KhataDemo2026!`.
+   Install the CLI first with `npm install -g @railway/cli` if needed.
+3. Set `DEMO_SEED_ENABLED=false` again so nobody can seed by accident.
+4. Log in with `demo@khata.local` / `KhataDemo2026!`.
+
+Demo records are real production data: they appear in reports, stock, and dues, and other logged-in users can see them. The seeder is idempotent — running it again skips the demo shop once it already has products.
+
+Without the opt-in, production runs print `Demo seeder skipped in production. Set DEMO_SEED_ENABLED=true to opt in.` and create nothing.
 
 ## 6. Troubleshooting
 
@@ -120,7 +137,8 @@ Demo login: `demo@khata.local` / `KhataDemo2026!`.
 | Bill images disappear after deploy | Volume must be mounted at `/app/storage/app/private` |
 | Permission denied on volume | Add `RAILWAY_RUN_UID=0` |
 | AI says key not configured | Set `GEMINI_API_KEY` in Railway Variables, then redeploy |
-| Migration fails | Check `DB_URL` references `${{Postgres.DATABASE_URL}}` |
+| Migration fails | Set `DB_CONNECTION=pgsql`; confirm the linked Postgres service injects `DATABASE_URL`, or set `DB_URL=${{Postgres.DATABASE_URL}}` |
+| Demo seeder says "skipped in production" | Set `DEMO_SEED_ENABLED=true`, redeploy, then run `railway run php artisan db:seed --class=DemoSeeder --force` |
 | No logs in Railway | Set `LOG_CHANNEL=stderr` |
 
 Rotate the API keys that were pasted in chat if that conversation may be shared.

@@ -30,6 +30,18 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Demo Seeding
+    |--------------------------------------------------------------------------
+    |
+    | Demo data is never created automatically. In production, DemoSeeder also
+    | requires this flag to be enabled so a deploy cannot write fake records.
+    |
+    */
+
+    'demo_seed_enabled' => filter_var(env('DEMO_SEED_ENABLED', false), FILTER_VALIDATE_BOOLEAN),
+
+    /*
+    |--------------------------------------------------------------------------
     | Application Debug Mode
     |--------------------------------------------------------------------------
     |

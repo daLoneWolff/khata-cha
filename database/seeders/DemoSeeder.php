@@ -22,11 +22,12 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 
 /**
- * Development-only demo data for a small Nepali kirana shop.
+ * Demo data for a small Nepali kirana shop.
  *
  * Everything is created through the same actions the UI uses, so no
  * business rules are bypassed. Running this again is safe: it skips the
- * business data if the demo shop already has products.
+ * business data if the demo shop already has products. In production the
+ * seeder only runs when DEMO_SEED_ENABLED is explicitly enabled.
  */
 class DemoSeeder extends Seeder
 {
@@ -36,8 +37,8 @@ class DemoSeeder extends Seeder
 
     public function run(): void
     {
-        if (app()->environment('production')) {
-            $this->command?->warn('Demo seeder skipped in production (no fake business data).');
+        if (app()->environment('production') && ! config('app.demo_seed_enabled')) {
+            $this->command?->warn('Demo seeder skipped in production. Set DEMO_SEED_ENABLED=true to opt in.');
 
             return;
         }
