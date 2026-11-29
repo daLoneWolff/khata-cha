@@ -4,7 +4,7 @@ This app is ready for Railway with **no Tesseract/OCR binary**. Purchase bills a
 
 `railway.json` already sets:
 
-- Build command: `railway/build.sh` — installs Node packages, builds Vite assets, and creates the public storage link.
+- Build command: `railway/build.sh` — builds Vite assets and creates the public storage link. Railpack installs Node packages itself.
 - Pre-deploy command: `railway/init-app.sh` — runs `php artisan migrate --force`.
 
 Railway pre-deploy commands run in a separate container, so they must not create filesystem caches or write to volumes. Leave the start command unset; Railpack starts Laravel with PHP-FPM and Caddy.
@@ -78,7 +78,7 @@ Fill `GEMINI_API_KEY` with the real key from your Google AI Studio account. Leav
 
 Push to `main`. Railway will:
 
-1. Build assets with `npm ci && npm run build`.
+1. Railpack installs Node packages, then `npm run build` compiles the Vite assets.
 2. Create `public/storage` with `php artisan storage:link --force`.
 3. Run `php artisan migrate --force`.
 4. Start the app with the generated PHP-FPM/Caddy command.
@@ -109,7 +109,8 @@ Demo login: `demo@khata.local` / `KhataDemo2026!`.
 | Symptom | Check |
 |---|---|
 | `composer install` says packages require `php >=8.4.1` | Keep `composer.json` PHP requirement at `^8.4`; Railpack uses that value |
-| Vite manifest missing | Confirm build command ran `npm ci && npm run build` |
+| `npm error EBUSY ... node_modules/.cache` | Don't run `npm ci` in `railway/build.sh`; Railpack already installs Node packages |
+| Vite manifest missing | Confirm build command ran `npm run build` |
 | Photos 404 | Confirm `public/storage` symlink exists in the image |
 | Bill images disappear after deploy | Volume must be mounted at `/app/storage/app/private` |
 | Permission denied on volume | Add `RAILWAY_RUN_UID=0` |
