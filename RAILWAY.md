@@ -110,6 +110,7 @@ Demo login: `demo@khata.local` / `KhataDemo2026!`.
 
 | Symptom | Check |
 |---|---|
+| Mixed Content: CSS/JS blocked, assets requested over `http://` | Use `APP_URL=https://...` and keep `trustProxies(at: '*')` in `bootstrap/app.php` so forwarded HTTPS is trusted |
 | 500: `No application encryption key has been specified` | Set `APP_KEY` in Railway Variables to a `base64:` key, then redeploy |
 | `composer install` says packages require `php >=8.4.1` | Keep `composer.json` PHP requirement at `^8.4`; Railpack uses that value |
 | `npm error EBUSY ... node_modules/.cache` | Don't run `npm ci` in `railway/build.sh`; Railpack already installs Node packages |
