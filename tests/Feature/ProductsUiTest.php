@@ -143,8 +143,8 @@ class ProductsUiTest extends TestCase
             'low_stock_threshold' => '0',
         ]);
 
-        $this->expectException(\Illuminate\Database\Eloquent\ModelNotFoundException::class);
-        Livewire::test(Show::class, ['id' => $other->id]);
+        Livewire::test(Show::class, ['id' => $other->id])
+            ->assertStatus(404);
     }
 
     public function test_add_stock_screen_updates_inventory(): void

@@ -125,8 +125,8 @@ class PurchasesUiTest extends TestCase
         Livewire::test(PurchaseShow::class, ['id' => $purchaseA->id])
             ->assertSee('ABC Distributors');
 
-        $this->expectException(\Illuminate\Database\Eloquent\ModelNotFoundException::class);
-        Livewire::test(PurchaseShow::class, ['id' => $purchaseB->id]);
+        Livewire::test(PurchaseShow::class, ['id' => $purchaseB->id])
+            ->assertStatus(404);
     }
 
     public function test_purchases_list_filters_by_date_range(): void

@@ -173,7 +173,7 @@ class SalesUiTest extends TestCase
             'status' => 'paid',
         ]);
 
-        $this->expectException(\Illuminate\Database\Eloquent\ModelNotFoundException::class);
-        Livewire::test(SaleShow::class, ['id' => $other->id]);
+        Livewire::test(SaleShow::class, ['id' => $other->id])
+            ->assertStatus(404);
     }
 }

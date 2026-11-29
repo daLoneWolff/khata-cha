@@ -127,8 +127,8 @@ class CustomersSuppliersTest extends TestCase
 
         $other = $shopB->customers()->create(['name' => 'Theirs', 'phone' => '9800000002']);
 
-        $this->expectException(\Illuminate\Database\Eloquent\ModelNotFoundException::class);
-        Livewire::test(CustomerShow::class, ['id' => $other->id]);
+        Livewire::test(CustomerShow::class, ['id' => $other->id])
+            ->assertStatus(404);
     }
 
     public function test_customer_list_shows_live_outstanding_and_overdue(): void
