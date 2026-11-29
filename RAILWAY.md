@@ -110,6 +110,7 @@ Demo login: `demo@khata.local` / `KhataDemo2026!`.
 |---|---|
 | `composer install` says packages require `php >=8.4.1` | Keep `composer.json` PHP requirement at `^8.4`; Railpack uses that value |
 | `npm error EBUSY ... node_modules/.cache` | Don't run `npm ci` in `railway/build.sh`; Railpack already installs Node packages |
+| `Please provide a valid cache path` | Keep `storage/framework/views/.gitignore` in git so the compiled-view directory exists |
 | Vite manifest missing | Confirm build command ran `npm run build` |
 | Photos 404 | Confirm `public/storage` symlink exists in the image |
 | Bill images disappear after deploy | Volume must be mounted at `/app/storage/app/private` |
