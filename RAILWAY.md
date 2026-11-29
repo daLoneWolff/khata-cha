@@ -9,6 +9,8 @@ This app is ready for Railway with **no Tesseract/OCR binary**. Purchase bills a
 
 Railway pre-deploy commands run in a separate container, so they must not create filesystem caches or write to volumes. Leave the start command unset; Railpack starts Laravel with PHP-FPM and Caddy.
 
+Railpack reads the PHP version from `composer.json`. Keep the `php` requirement at `^8.4` — Laravel 13 and Symfony 8.2 need PHP 8.4.1 or newer, so a lower constraint makes `composer install` fail during the build.
+
 ## 1. Create the project
 
 1. Create a Railway project from this GitHub repository.
@@ -106,6 +108,7 @@ Demo login: `demo@khata.local` / `KhataDemo2026!`.
 
 | Symptom | Check |
 |---|---|
+| `composer install` says packages require `php >=8.4.1` | Keep `composer.json` PHP requirement at `^8.4`; Railpack uses that value |
 | Vite manifest missing | Confirm build command ran `npm ci && npm run build` |
 | Photos 404 | Confirm `public/storage` symlink exists in the image |
 | Bill images disappear after deploy | Volume must be mounted at `/app/storage/app/private` |
