@@ -8,13 +8,13 @@ use App\Actions\Returns\CreatePurchaseReturn;
 use App\Actions\Returns\CreateSaleReturn;
 use App\Actions\Sales\CreateSale;
 use App\Actions\Shops\CreateShop;
-use App\Livewire\Purchases\Returns\Create as PurchaseReturnCreate;
 use App\Livewire\Sales\Returns\Create as SaleReturnCreate;
 use App\Livewire\Sales\Returns\Index as SaleReturnIndex;
 use App\Models\Product;
 use App\Models\Shop;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Validation\ValidationException;
 use Livewire\Livewire;
 use Tests\TestCase;
 
@@ -208,7 +208,7 @@ class ReturnsTest extends TestCase
             'lines' => [['sale_line_id' => $sale->lines()->first()->id, 'quantity' => '2']],
         ]);
 
-        $this->expectException(\Illuminate\Validation\ValidationException::class);
+        $this->expectException(ValidationException::class);
         app(CreateSaleReturn::class)->handle($shop, [
             'sale_id' => $sale->id,
             'return_date' => '2026-10-13',
@@ -277,5 +277,105 @@ class ReturnsTest extends TestCase
         $movement = $product->stockMovements()->where('movement_type', 'PURCHASE_RETURN')->first();
         $this->assertNotNull($movement);
         $this->assertSame('-2.0000', (string) $movement->base_quantity);
+    }
+
+    public function test_second_sale_return_uses_updated_receivable_and_refunds_excess(): void
+    {
+        $shop = $this->makeShop();
+        $product = $this->makeProduct($shop);
+        $customer = $shop->customers()->create(['name' => 'Ramesh', 'phone' => '9841000001']);
+        $cashId = $shop->paymentMethods()->where('name', 'Cash')->first()->id;
+
+        $sale = app(CreateSale::class)->handle($shop, [
+            'customer_id' => $customer->id,
+            'sale_date' => '2026-10-01',
+            'due_date' => '2026-10-30',
+            'note' => null,
+            'lines' => [['product_id' => $product->id, 'quantity' => '4', 'unit_id' => $product->primary_unit_id, 'unit_price' => '2400']],
+            'payments' => [[
+                'payment_method_id' => $cashId,
+                'amount' => '4800',
+                'payment_date' => '2026-10-01',
+                'note' => null,
+            ]],
+        ]);
+
+        $lineId = $sale->lines()->first()->id;
+
+        $first = app(CreateSaleReturn::class)->handle($shop, [
+            'sale_id' => $sale->id,
+            'return_date' => '2026-10-13',
+            'note' => null,
+            'lines' => [['sale_line_id' => $lineId, 'quantity' => '1']],
+        ]);
+
+        $this->assertNull($first->refresh()->refund);
+        $this->assertSame('2400.00', $sale->refresh()->currentOutstanding());
+
+        // The form preview must agree with the action before anything is saved.
+        $this->actingAs($shop->user);
+        $component = Livewire::test(SaleReturnCreate::class)
+            ->set('sale_id', $sale->id)
+            ->set('items.0.checked', true)
+            ->set('items.0.qty', '2');
+        $this->assertSame('2400.00', $component->instance()->refundPreview());
+
+        $second = app(CreateSaleReturn::class)->handle($shop, [
+            'sale_id' => $sale->id,
+            'return_date' => '2026-10-14',
+            'note' => null,
+            'refund_method_id' => $cashId,
+            'lines' => [['sale_line_id' => $lineId, 'quantity' => '2']],
+        ]);
+
+        $this->assertNotNull($second->refresh()->refund);
+        $this->assertSame('2400.00', (string) $second->refund->amount);
+        $this->assertSame('0.00', $sale->refresh()->currentOutstanding());
+    }
+
+    public function test_second_purchase_return_uses_updated_payable_and_refunds_excess(): void
+    {
+        $shop = $this->makeShop();
+        $product = $this->makeProduct($shop);
+        $supplier = $shop->suppliers()->create(['name' => 'ABC', 'phone' => '9851000001']);
+        $cashId = $shop->paymentMethods()->where('name', 'Cash')->first()->id;
+
+        $purchase = app(CreatePurchase::class)->handle($shop, [
+            'supplier_id' => $supplier->id,
+            'purchase_date' => '2026-10-01',
+            'due_date' => '2026-10-30',
+            'note' => null,
+            'lines' => [['product_id' => $product->id, 'quantity' => '5', 'unit_id' => $product->primary_unit_id, 'unit_price' => '2000']],
+            'payments' => [[
+                'payment_method_id' => $cashId,
+                'amount' => '4000',
+                'payment_date' => '2026-10-01',
+                'note' => null,
+            ]],
+        ]);
+
+        $lineId = $purchase->lines()->first()->id;
+
+        $first = app(CreatePurchaseReturn::class)->handle($shop, [
+            'purchase_id' => $purchase->id,
+            'return_date' => '2026-10-13',
+            'note' => null,
+            'lines' => [['purchase_line_id' => $lineId, 'quantity' => '1']],
+        ]);
+
+        $this->assertNull($first->refresh()->refund);
+        $this->assertSame('4000.00', $purchase->refresh()->currentOutstanding());
+
+        $second = app(CreatePurchaseReturn::class)->handle($shop, [
+            'purchase_id' => $purchase->id,
+            'return_date' => '2026-10-14',
+            'note' => null,
+            'refund_method_id' => $cashId,
+            'lines' => [['purchase_line_id' => $lineId, 'quantity' => '3']],
+        ]);
+
+        $this->assertNotNull($second->refresh()->refund);
+        $this->assertSame('2000.00', (string) $second->refund->amount);
+        $this->assertSame('0.00', $purchase->refresh()->currentOutstanding());
     }
 }

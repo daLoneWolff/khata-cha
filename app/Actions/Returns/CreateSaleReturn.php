@@ -5,6 +5,8 @@ namespace App\Actions\Returns;
 use App\Actions\Products\ValidationException;
 use App\Models\Product;
 use App\Models\Sale;
+use App\Models\SaleReturn;
+use App\Models\SaleReturnLine;
 use App\Models\Shop;
 use App\Models\StockMovement;
 use App\Support\Money;
@@ -17,7 +19,7 @@ class CreateSaleReturn
     /**
      * @param  array{sale_id: int, return_date: string, note?: string|null, refund_method_id?: int|null, lines: array<int, array{sale_line_id: int, quantity: string}>}  $data
      */
-    public function handle(Shop $shop, array $data): \App\Models\SaleReturn
+    public function handle(Shop $shop, array $data): SaleReturn
     {
         $validated = Validator::make($data, [
             'sale_id' => ['required', 'integer'],
@@ -40,7 +42,7 @@ class CreateSaleReturn
         }
 
         // Already-returned base quantities per sale line.
-        $alreadyReturned = \App\Models\SaleReturnLine::whereIn('sale_line_id', $lineIds)
+        $alreadyReturned = SaleReturnLine::whereIn('sale_line_id', $lineIds)
             ->selectRaw('sale_line_id, SUM(base_quantity) as returned')
             ->groupBy('sale_line_id')
             ->pluck('returned', 'sale_line_id');
@@ -79,8 +81,7 @@ class CreateSaleReturn
 
         // The return eats the remaining receivable first; whatever does
         // not fit is handed back as a cash refund.
-        $receivable = Money::sub((string) $sale->outstanding_amount, (string) $sale->customerPaymentAllocations()->sum('amount'));
-        $receivable = Money::cmp($receivable, '0') < 0 ? '0.00' : $receivable;
+        $receivable = $sale->currentOutstanding();
         $refundAmount = Money::sub($total, Money::cmp($total, $receivable) >= 0 ? $receivable : $total);
         $refundAmount = Money::cmp($refundAmount, '0') > 0 ? $refundAmount : '0.00';
 

@@ -77,7 +77,7 @@
 
     <div class="bg-surface border border-border rounded-xl p-5">
         <h3 class="text-base font-semibold text-text-primary mb-1">Log Out</h3>
-        <p class="text-sm text-text-secondary mb-4">Sign out of Khata-cha on this device.</p>
+        <p class="text-sm text-text-secondary mb-4">Sign out of Account Management System on this device.</p>
         <form method="POST" action="{{ route('logout') }}">
             @csrf
             <button type="submit" class="btn-danger sm:w-auto w-full">Log Out</button>

@@ -3,6 +3,7 @@
 namespace App\Livewire\Purchases\Returns;
 
 use App\Actions\Returns\CreatePurchaseReturn;
+use App\Models\PurchaseReturnLine;
 use App\Support\Money;
 use App\Support\Quantity;
 use Illuminate\Validation\ValidationException;
@@ -46,7 +47,7 @@ class Create extends Component
 
         $purchase = $shop->purchases()->with(['lines.product', 'supplier'])->findOrFail($this->purchase_id);
 
-        $returned = \App\Models\PurchaseReturnLine::whereIn('purchase_line_id', $purchase->lines->pluck('id'))
+        $returned = PurchaseReturnLine::whereIn('purchase_line_id', $purchase->lines->pluck('id'))
             ->selectRaw('purchase_line_id, SUM(base_quantity) as returned')
             ->groupBy('purchase_line_id')
             ->pluck('returned', 'purchase_line_id');
@@ -92,8 +93,7 @@ class Create extends Component
         if (! $purchase) {
             return '0.00';
         }
-        $payable = Money::sub((string) $purchase->outstanding_amount, (string) $purchase->supplierPaymentAllocations->sum('amount'));
-        $payable = Money::cmp($payable, '0') < 0 ? '0.00' : $payable;
+        $payable = $purchase->currentOutstanding();
         $excess = Money::sub($this->total(), $payable);
 
         return Money::cmp($excess, '0') > 0 ? $excess : '0.00';

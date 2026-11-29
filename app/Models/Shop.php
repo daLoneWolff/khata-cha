@@ -66,6 +66,11 @@ class Shop extends Model
         return $this->hasMany(Purchase::class);
     }
 
+    public function assistantDrafts(): HasMany
+    {
+        return $this->hasMany(AssistantDraft::class);
+    }
+
     public function customerPayments(): HasMany
     {
         return $this->hasMany(CustomerPayment::class);

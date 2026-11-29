@@ -3,6 +3,7 @@
 namespace App\Livewire\Sales\Returns;
 
 use App\Actions\Returns\CreateSaleReturn;
+use App\Models\SaleReturnLine;
 use App\Support\Money;
 use App\Support\Quantity;
 use Illuminate\Validation\ValidationException;
@@ -46,7 +47,7 @@ class Create extends Component
 
         $sale = $shop->sales()->with(['lines.product', 'customer'])->findOrFail($this->sale_id);
 
-        $returned = \App\Models\SaleReturnLine::whereIn('sale_line_id', $sale->lines->pluck('id'))
+        $returned = SaleReturnLine::whereIn('sale_line_id', $sale->lines->pluck('id'))
             ->selectRaw('sale_line_id, SUM(base_quantity) as returned')
             ->groupBy('sale_line_id')
             ->pluck('returned', 'sale_line_id');
@@ -92,8 +93,7 @@ class Create extends Component
         if (! $sale) {
             return '0.00';
         }
-        $receivable = Money::sub((string) $sale->outstanding_amount, (string) $sale->customerPaymentAllocations->sum('amount'));
-        $receivable = Money::cmp($receivable, '0') < 0 ? '0.00' : $receivable;
+        $receivable = $sale->currentOutstanding();
         $excess = Money::sub($this->total(), $receivable);
 
         return Money::cmp($excess, '0') > 0 ? $excess : '0.00';

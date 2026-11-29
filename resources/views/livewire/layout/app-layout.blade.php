@@ -37,7 +37,7 @@
         <div class="flex flex-col h-full">
             <!-- Logo -->
             <div class="p-4 border-b border-border flex-shrink-0">
-                <a href="{{ route('dashboard') }}" aria-label="Go to dashboard" class="block"><img src="{{ asset('images/logo.png') }}" alt="Khata-cha logo" class="w-full h-auto rounded-xl"></a>
+                <a href="{{ route('dashboard') }}" aria-label="Go to dashboard" class="block"><img src="{{ asset('images/logo.webp') }}" alt="Account Management System logo" class="h-10 w-auto max-w-full object-contain mx-auto rounded-lg"></a>
             </div>
 
             <!-- Navigation -->
@@ -51,7 +51,7 @@
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4" />
                         </svg>
                     </div>
-                    <span class="flex-1 text-sm font-medium text-text-primary truncate">{{ auth()->user()?->shop?->name ?? 'Khata-cha' }}</span>
+                    <span class="flex-1 text-sm font-medium text-text-primary truncate">{{ auth()->user()?->shop?->name ?? 'Account Management System' }}</span>
                 </div>
             </div>
         </div>

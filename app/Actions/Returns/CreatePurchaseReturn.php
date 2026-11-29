@@ -4,7 +4,8 @@ namespace App\Actions\Returns;
 
 use App\Actions\Products\ValidationException;
 use App\Models\Product;
-use App\Models\Purchase;
+use App\Models\PurchaseReturn;
+use App\Models\PurchaseReturnLine;
 use App\Models\Shop;
 use App\Models\StockMovement;
 use App\Support\Money;
@@ -17,7 +18,7 @@ class CreatePurchaseReturn
     /**
      * @param  array{purchase_id: int, return_date: string, note?: string|null, refund_method_id?: int|null, lines: array<int, array{purchase_line_id: int, quantity: string}>}  $data
      */
-    public function handle(Shop $shop, array $data): \App\Models\PurchaseReturn
+    public function handle(Shop $shop, array $data): PurchaseReturn
     {
         $validated = Validator::make($data, [
             'purchase_id' => ['required', 'integer'],
@@ -39,7 +40,7 @@ class CreatePurchaseReturn
             ]);
         }
 
-        $alreadyReturned = \App\Models\PurchaseReturnLine::whereIn('purchase_line_id', $lineIds)
+        $alreadyReturned = PurchaseReturnLine::whereIn('purchase_line_id', $lineIds)
             ->selectRaw('purchase_line_id, SUM(base_quantity) as returned')
             ->groupBy('purchase_line_id')
             ->pluck('returned', 'purchase_line_id');
@@ -75,8 +76,7 @@ class CreatePurchaseReturn
             ];
         }
 
-        $payable = Money::sub((string) $purchase->outstanding_amount, (string) $purchase->supplierPaymentAllocations()->sum('amount'));
-        $payable = Money::cmp($payable, '0') < 0 ? '0.00' : $payable;
+        $payable = $purchase->currentOutstanding();
         $refundAmount = Money::sub($total, Money::cmp($total, $payable) >= 0 ? $payable : $total);
         $refundAmount = Money::cmp($refundAmount, '0') > 0 ? $refundAmount : '0.00';
 
